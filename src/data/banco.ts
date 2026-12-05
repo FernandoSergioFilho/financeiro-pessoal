@@ -66,7 +66,17 @@ export const FORMATOS_ACEITOS = '.csv, .txt, .xlsx, .pdf e imagens (print da tel
 function melhorLeituraDeTexto(texto: string): { leitura: LeituraBanco; ignoradas: number } {
   const soltas = lerLinhasSoltas(texto);
   const comCabecalho = lerCsvDeBanco(texto);
-  if (comCabecalho.linhas.length > soltas.linhas.length) {
+  /*
+   * No empate, vence o cabeçalho.
+   *
+   * O leitor de cabeçalho só devolve linha quando RECONHECEU as colunas pelo
+   * nome — achar "data" e "valor" escritos já é prova de que aquilo é uma
+   * tabela. O de linhas soltas não tem essa prova: ele acha a data e o valor
+   * no meio do texto e chama de descrição tudo o que sobra, separadores
+   * inclusive. Colar um CSV com cabeçalho dava empate, as linhas soltas
+   * ganhavam, e as descrições vinham com ";" grudado nas pontas.
+   */
+  if (comCabecalho.linhas.length > 0 && comCabecalho.linhas.length >= soltas.linhas.length) {
     return { leitura: comCabecalho, ignoradas: 0 };
   }
   return { leitura: soltas, ignoradas: soltas.ignoradas };

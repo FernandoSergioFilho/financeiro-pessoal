@@ -1478,3 +1478,10 @@ textarea.input { resize: vertical; min-height: 64px; }
 }
 .alcance .btn strong { font-size: 0.95rem; }
 .alcance .btn .dim { font-size: 0.8rem; font-weight: 400; }
+
+/* ----------------------------------------------- leitura do documento */
+/* O painel de "foi isto que entendi do seu arquivo". Ocupa a largura toda e
+   empilha evidência, contagem e a pergunta: é leitura, não controle. */
+.banner.leitura { align-items: flex-start; }
+.banner.leitura > span:last-child { flex: 1 1 auto; min-width: 0; }
+.banner.leitura .alcance .btn { padding: 10px 12px; }

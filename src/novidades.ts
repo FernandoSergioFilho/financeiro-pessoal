@@ -44,6 +44,16 @@ export interface Novidade {
  */
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-05-ler-a-fatura-inteira',
+    data: '2026-12-05',
+    titulo: 'A importação lê o documento inteiro antes de perguntar',
+    itens: [
+      'Ao mandar uma fatura ou um extrato, o app diz **o que entendeu e por quê**: se leu como fatura ou como extrato, quantas linhas são saída, quantas abatem, e quais são as que abatem.',
+      '**O pagamento da fatura parou de virar compra.** Toda fatura abre com "Pagamento recebido", e a opção "tudo é gasto" lançava esse pagamento como mais uma despesa — um erro do tamanho da fatura. Agora pagamentos, estornos, devoluções e cashback são reconhecidos e abatem.',
+      '**Na dúvida, o app pergunta antes.** Quando o documento não deixa concluir — uma conta comum com tudo positivo, por exemplo —, a pergunta aparece e o botão de importar só volta depois da resposta. E se a leitura estiver certa mas você discordar, há um **Não é isso** para trocar.',
+    ],
+  },
+  {
     id: '2026-12-05-digitar-no-celular',
     data: '2026-12-05',
     titulo: 'Lançar pelo celular voltou a ser rápido',

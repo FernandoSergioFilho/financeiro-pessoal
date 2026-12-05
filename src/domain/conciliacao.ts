@@ -63,6 +63,13 @@ export interface OpcoesConciliacao {
    * uma fatura inteira entraria como receita.
    */
   tudoEhGasto?: boolean;
+  /**
+   * Quais linhas abatem em vez de somar — o pagamento da fatura anterior, um
+   * estorno, um cashback. Sem isto, `tudoEhGasto` lançava o pagamento da
+   * fatura como se fosse mais uma compra, um erro do tamanho da fatura. Quem
+   * decide é `domain/convencao.ts`, que lê o documento inteiro.
+   */
+  ehCredito?: (linha: LinhaDeExtrato) => boolean;
   folgaDeDias?: number;
   categorias?: readonly Category[];
 }
@@ -118,7 +125,9 @@ export function conciliar(
   const gastos = new Set<string>();
 
   return linhas.map((linha) => {
-    const kind: EntryKind = opcoes.tudoEhGasto ? 'expense' : linha.valor < 0 ? 'expense' : 'income';
+    const kind: EntryKind = opcoes.ehCredito
+      ? (opcoes.ehCredito(linha) ? 'income' : 'expense')
+      : opcoes.tudoEhGasto ? 'expense' : linha.valor < 0 ? 'expense' : 'income';
     const valorAbsoluto = Math.abs(linha.valor);
     const de = addDays(linha.data, -folga);
     const ate = addDays(linha.data, folga);

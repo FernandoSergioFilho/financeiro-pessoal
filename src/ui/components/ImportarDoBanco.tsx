@@ -16,6 +16,7 @@ import { useMemo, useRef, useState } from 'react';
 import { formatDate } from '../../domain/date.ts';
 import { formatMoney } from '../../domain/money.ts';
 import { conciliar, resumirConciliacao, type Proposta } from '../../domain/conciliacao.ts';
+import { lerConvencao, type ComoLer, type Convencao } from '../../domain/convencao.ts';
 import { procurarComprasSemelhantes } from '../../domain/similar.ts';
 import {
   FORMATOS_ACEITOS, formatoDoArquivo, lerArquivoDeBanco, lerTextoColado, type LeituraDeArquivo,
@@ -29,6 +30,104 @@ const ROTULO_DO_VEREDITO = {
   repetida: 'Já existe',
   talvez: 'Em dúvida',
 } as const;
+
+/**
+ * "Foi isto que eu entendi do seu arquivo."
+ *
+ * Importar sem dizer como o documento foi lido é pedir um "ok" no escuro: a
+ * diferença entre ler uma fatura como fatura ou como extrato é a diferença
+ * entre um mês de gastos e um mês de receitas, e as duas coisas parecem
+ * plausíveis numa lista de linhas.
+ *
+ * Por isso a conclusão vem com a evidência que a sustenta, e com a contagem
+ * dos dois lados: quem conhece o próprio extrato reconhece na hora se o
+ * número de créditos está errado.
+ *
+ * **Na dúvida, não há "ok" para dar.** Enquanto a pergunta estiver aberta, a
+ * lista e o botão de importar não aparecem — foi exatamente o pedido: "no
+ * caso de dúvida questionar antes de eu dar o ok pra ajustar".
+ */
+function LeituraDoDocumento({
+  convencao,
+  trocando,
+  aoTrocar,
+  aoEscolher,
+}: {
+  convencao: Convencao;
+  trocando: boolean;
+  aoTrocar: () => void;
+  aoEscolher: (escolha: ComoLer) => void;
+}) {
+  const duvida = convencao.confianca === 'duvidosa';
+  const perguntando = duvida || trocando;
+  const pergunta = convencao.pergunta ?? PERGUNTA_PADRAO;
+
+  if (perguntando) {
+    return (
+      <div className={duvida ? 'banner warn leitura' : 'banner leitura'}>
+        <span className="emoji" aria-hidden="true">{duvida ? '🤔' : '🔎'}</span>
+        <span>
+          <strong>{pergunta.texto}</strong>
+          {convencao.evidencias.map((linha) => (
+            <span className="dim" style={{ display: 'block' }} key={linha}>{linha}</span>
+          ))}
+          <div className="alcance" style={{ marginTop: 10 }}>
+            {pergunta.opcoes.map((opcao) => (
+              <button
+                key={opcao.rotulo}
+                type="button"
+                className="btn"
+                onClick={() => aoEscolher({ tipo: opcao.tipo, negativoEhCredito: opcao.negativoEhCredito })}
+              >
+                <strong>{opcao.rotulo}</strong>
+                <span className="dim">{opcao.detalhe}</span>
+              </button>
+            ))}
+          </div>
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="banner leitura">
+      <span className="emoji" aria-hidden="true">🔎</span>
+      <span>
+        <strong>
+          {convencao.tipo === 'fatura' ? 'Li como fatura de cartão' : 'Li como extrato de conta'}
+        </strong>
+        {' · '}
+        <span className="num">{convencao.debitos.length}</span>{' '}
+        {convencao.debitos.length === 1 ? 'saída' : 'saídas'}
+        {' e '}
+        <span className="num">{convencao.creditos.length}</span>{' '}
+        {convencao.creditos.length === 1 ? 'entrada' : 'entradas'}
+        {convencao.evidencias.map((linha) => (
+          <span className="dim" style={{ display: 'block' }} key={linha}>{linha}</span>
+        ))}
+        {convencao.creditos.length > 0 && (
+          <span className="dim" style={{ display: 'block' }}>
+            Abatendo: {convencao.creditos.slice(0, 3).map((l) => l.descricao).join(' · ')}
+            {convencao.creditos.length > 3 ? ` e mais ${convencao.creditos.length - 3}` : ''}.
+          </span>
+        )}
+        <button type="button" className="btn sm ghost" style={{ marginTop: 8 }} onClick={aoTrocar}>
+          Não é isso
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** Para quando a pessoa discorda de uma leitura que o app deu por certa. */
+const PERGUNTA_PADRAO = {
+  texto: 'Como este documento trata o que entra e o que sai?',
+  opcoes: [
+    { rotulo: 'É fatura de cartão', detalhe: 'Tudo é compra, menos pagamentos e estornos, que abatem.', tipo: 'fatura' as const, negativoEhCredito: true },
+    { rotulo: 'É extrato de conta', detalhe: 'Negativo saiu, positivo entrou.', tipo: 'extrato' as const, negativoEhCredito: true },
+    { rotulo: 'É fatura, e o menos é compra', detalhe: 'Documento que escreve as compras com sinal negativo.', tipo: 'fatura' as const, negativoEhCredito: false },
+  ],
+};
 
 export function ImportarDoBanco({ onClose }: { onClose: () => void }) {
   const { data, api } = useFinance();
@@ -53,15 +152,37 @@ export function ImportarDoBanco({ onClose }: { onClose: () => void }) {
   const arquivo = useRef<HTMLInputElement>(null);
 
   const conta = accounts.find((c) => c.id === accountId);
-  // Fatura de cartão vem com tudo positivo. Sem isto, importar uma fatura
-  // criaria um mês inteiro de receita que nunca existiu.
-  const [tudoEhGasto, setTudoEhGasto] = useState(false);
   const cartao = conta?.kind === 'credit_card';
-  const gastoEfetivo = tudoEhGasto || (cartao && !(leitura?.linhas ?? []).some((l) => l.valor < 0));
+
+  /*
+   * Como ESTE documento trata crédito e débito.
+   *
+   * Era uma caixinha de marcar, "Tudo é gasto", e quem marcava transformava
+   * toda linha em despesa — inclusive o "Pagamento recebido" que abre toda
+   * fatura, que entrava como se fosse mais uma compra. Agora o documento é
+   * lido por inteiro, o app diz o que entendeu e por quê, e quando não tem
+   * certeza ele PERGUNTA antes de deixar gravar. Ver `domain/convencao.ts`.
+   */
+  const [comoLer, setComoLer] = useState<ComoLer | undefined>(undefined);
+  const [trocandoLeitura, setTrocandoLeitura] = useState(false);
+  const convencao = useMemo(
+    () => (leitura ? lerConvencao(leitura.linhas, cartao, comoLer) : null),
+    [leitura, cartao, comoLer],
+  );
+  const emDuvida = convencao?.confianca === 'duvidosa';
+
+  const opcoesDeConciliacao = useMemo(
+    () => ({
+      accountId,
+      tudoEhGasto: convencao?.tipo === 'fatura',
+      ehCredito: convencao?.ehCredito,
+    }),
+    [accountId, convencao],
+  );
 
   const propostas = useMemo<Proposta[]>(
-    () => (leitura ? conciliar(data.entries, leitura.linhas, { accountId, tudoEhGasto: gastoEfetivo }) : []),
-    [leitura, data.entries, accountId, gastoEfetivo],
+    () => (leitura ? conciliar(data.entries, leitura.linhas, opcoesDeConciliacao) : []),
+    [leitura, data.entries, opcoesDeConciliacao],
   );
 
   const resumo = resumirConciliacao(propostas);
@@ -79,7 +200,12 @@ export function ImportarDoBanco({ onClose }: { onClose: () => void }) {
         // até a pessoa olhar. Uma linha que o banco marcou como parcela de uma
         // compra que já está cadastrada também: importá-la criaria as N
         // parcelas em dobro.
-        const novas = conciliar(data.entries, lido.linhas, { accountId, tudoEhGasto: gastoEfetivo })
+        const comoDocumento = lerConvencao(lido.linhas, cartao, comoLer);
+        const novas = conciliar(data.entries, lido.linhas, {
+          accountId,
+          tudoEhGasto: comoDocumento.tipo === 'fatura',
+          ehCredito: comoDocumento.ehCredito,
+        })
           .filter((p) => {
             if (p.veredito !== 'nova') return false;
             const vezes = p.parcela?.total ?? 1;
@@ -206,7 +332,7 @@ export function ImportarDoBanco({ onClose }: { onClose: () => void }) {
           <button type="button" className="btn ghost" onClick={onClose}>
             {importados === null ? 'Cancelar' : 'Fechar'}
           </button>
-          {importados === null && marcadas.size > 0 && (
+          {importados === null && marcadas.size > 0 && !emDuvida && (
             <button type="button" className="btn primary" onClick={importar}>
               Importar {marcadas.size} {marcadas.size === 1 ? 'linha' : 'linhas'}
             </button>
@@ -266,15 +392,6 @@ export function ImportarDoBanco({ onClose }: { onClose: () => void }) {
             </Field>
             <div className="field">
               <label className="switch" style={{ marginTop: 22 }}>
-                <input type="checkbox" checked={gastoEfetivo} onChange={(e) => setTudoEhGasto(e.target.checked)} />
-                <span>
-                  Tudo é gasto
-                  <span className="hint" style={{ display: 'block' }}>
-                    Marque para fatura de cartão, onde os valores vêm sem sinal.
-                  </span>
-                </span>
-              </label>
-              <label className="switch" style={{ marginTop: 10 }}>
                 <input
                   type="checkbox"
                   checked={marcarComoPagos}
@@ -410,7 +527,19 @@ export function ImportarDoBanco({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {propostas.length > 0 && (
+          {convencao && (
+            <LeituraDoDocumento
+              convencao={convencao}
+              trocando={trocandoLeitura}
+              aoTrocar={() => setTrocandoLeitura(true)}
+              aoEscolher={(escolha) => {
+                setComoLer(escolha);
+                setTrocandoLeitura(false);
+              }}
+            />
+          )}
+
+          {propostas.length > 0 && !emDuvida && (
             <>
               <div className="grid contadores">
                 <div className="card stat">

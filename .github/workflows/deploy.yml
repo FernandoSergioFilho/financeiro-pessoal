@@ -77,6 +77,7 @@ jobs:
           npm run test:novidades
           npm run test:recorrentes
           npm run test:digitacao
+          npm run test:importar
           npm run build
           npm run test:dois
 
