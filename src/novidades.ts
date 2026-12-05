@@ -44,6 +44,15 @@ export interface Novidade {
  */
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-05-digitar-no-celular',
+    data: '2026-12-05',
+    titulo: 'Lançar pelo celular voltou a ser rápido',
+    itens: [
+      'O campo de **valor** agora seleciona o que está nele quando você toca. Antes, tocar num valor que o app tinha preenchido e digitar por cima misturava os dois números — R$ 1.800,00 mais 2000 virava R$ 20.001.800,00.',
+      'A **descrição** parou de travar. A busca pelo nome percorria a carteira inteira a cada letra digitada; com a carteira cheia isso dava uns sessenta milissegundos por tecla, e o campo parecia não aceitar o que se digitava. Agora a busca consulta um índice e custa quase nada.',
+    ],
+  },
+  {
     id: '2026-11-13-mudar-daqui-em-diante',
     data: '2026-11-13',
     titulo: 'Mudar uma conta recorrente daqui em diante',

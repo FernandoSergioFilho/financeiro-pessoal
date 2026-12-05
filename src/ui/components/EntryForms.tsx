@@ -12,7 +12,7 @@ import { addMonths, formatDate, isValidISO, today } from '../../domain/date.ts';
 import { aproximarNome } from '../../domain/aproximacao.ts';
 import { interpretarFala, type FalaEntendida } from '../../domain/fala.ts';
 import { faturaDaCompra } from '../../domain/faturas.ts';
-import { lembrar, nomesConhecidos, type Lembranca } from '../../domain/memoria.ts';
+import { indexarNomes, lembrar, type Lembranca } from '../../domain/memoria.ts';
 import { formatMoney, splitInstallments } from '../../domain/money.ts';
 import { describeFrequency } from '../../domain/recurrence.ts';
 import {
@@ -186,7 +186,7 @@ function SingleFields({
   // Os nomes já usados, do mais repetido para o menos. O `<datalist>` é do
   // próprio navegador: no celular ele vira a lista de sugestões do teclado, e
   // no computador abre ao digitar — nada de componente novo para manter.
-  const nomes = useMemo(() => nomesConhecidos(data.entries), [data.entries]);
+  const nomes = useMemo(() => indexarNomes(data.entries).nomes, [data.entries]);
 
   return (
     <>
@@ -1070,7 +1070,7 @@ function DitarLancamento({
   const { accounts, categories } = useLookups();
   const { data } = useFinance();
   const [ultima, setUltima] = useState<FalaEntendida | null>(null);
-  const nomes = useMemo(() => nomesConhecidos(data.entries), [data.entries]);
+  const nomes = useMemo(() => indexarNomes(data.entries).nomes, [data.entries]);
 
   const ditado = usarDitado((texto) => {
     const crua = interpretarFala(texto, {
@@ -1188,6 +1188,15 @@ export function NewEntryDialog({ defaultDate, onClose }: { defaultDate?: string;
     () => ({ categorias: new Set(data.categories.filter((c) => !c.archived).map((c) => c.id)) }),
     [data.categories],
   );
+  /*
+   * A carteira indexada por nome, uma vez só.
+   *
+   * A busca roda a cada letra digitada na descrição. Percorrer os lançamentos
+   * ali dentro custava uns sessenta milissegundos por tecla num celular com
+   * mil e quinhentos lançamentos — o campo parecia travado e o teclado perdia
+   * letras. O porquê e a medida estão em `domain/memoria.ts`.
+   */
+  const indice = useMemo(() => indexarNomes(data.entries), [data.entries]);
 
   function definir(patch: Partial<SingleState>) {
     if ('amount' in patch) mexeu.current.valor = true;
@@ -1225,7 +1234,7 @@ export function NewEntryDialog({ defaultDate, onClose }: { defaultDate?: string;
 
   function aoMudarDescricao(description: string) {
     setOuvidoAntes('');
-    const achada = lembrar(data.entries, description, permitidos);
+    const achada = lembrar(indice, description, permitidos);
     setLembranca(achada);
     aplicar({ description, ...doLembrado(achada) });
   }
@@ -1238,7 +1247,7 @@ export function NewEntryDialog({ defaultDate, onClose }: { defaultDate?: string;
    */
   function aoDitar(fala: FalaEntendida, ouvido: string) {
     setOuvidoAntes(ouvido);
-    const achada = fala.description ? lembrar(data.entries, fala.description, permitidos) : null;
+    const achada = fala.description ? lembrar(indice, fala.description, permitidos) : null;
     setLembranca(achada);
     const patch: Partial<SingleState> = { ...doLembrado(achada) };
     if (fala.description) patch.description = fala.description;

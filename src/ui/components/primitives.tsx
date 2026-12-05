@@ -95,8 +95,21 @@ export function MoneyInput({
       aria-invalid={invalid || undefined}
       placeholder="0,00"
       value={text}
-      onFocus={() => {
+      onFocus={(event) => {
         editing.current = true;
+        /*
+         * Tocar no campo seleciona o que já está lá.
+         *
+         * Sem isto, o cursor cai onde o dedo encostou e o que se digita entra
+         * NO MEIO do número — tocar num campo que a memória preencheu com
+         * "1.800,00" e digitar 2000 produzia R$ 20.001.800,00. No computador
+         * dá para ver e corrigir; no celular, com o teclado numérico por cima
+         * do campo, parece que o app está digitando números sozinho.
+         *
+         * Só vale para dinheiro, onde o número é sempre trocado inteiro, e
+         * nunca editado no meio como um texto.
+         */
+        event.currentTarget.select();
       }}
       onChange={(event: ChangeEvent<HTMLInputElement>) => {
         setText(event.target.value);

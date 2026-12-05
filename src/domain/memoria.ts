@@ -18,6 +18,16 @@
  * Alimentação; se foi quatro e quatro, vale o que foi feito por último — é a
  * decisão mais nova sobre a mesma coisa.
  *
+ * **O custo é pago uma vez, e não a cada tecla.** A busca por nome roda a cada
+ * letra digitada, e a primeira versão percorria a carteira inteira em todas
+ * elas — com mil e quinhentos lançamentos isso dava uns sessenta milissegundos
+ * por tecla num celular, o bastante para o campo parecer travado e para o
+ * teclado perder letras. Agora a carteira é indexada uma vez e cada tecla só
+ * consulta o índice, que tem uma entrada por NOME e não por lançamento.
+ *
+ * Por isso `lembrar` recebe o índice, e não a lista de lançamentos: assim não
+ * há como voltar a varrer tudo sem perceber.
+ *
  * **A conta de propósito não entra.** Ela foi lembrada por uma versão e saiu a
  * pedido de quem usa, com um argumento que o histórico confirma: o mesmo
  * mercado é pago ora no Nubank, ora no C6, ora no Santander. A categoria de um
@@ -43,16 +53,29 @@ export interface NomeConhecido {
 export const LIMITE_DE_NOMES = 200;
 
 /**
- * Os nomes já usados, do mais repetido para o menos.
+ * A carteira vista por nome: o que a busca a cada tecla consulta.
  *
- * A ordem importa porque o `<datalist>` do navegador mostra as primeiras
- * opções sem rolar: o que a pessoa lança toda semana tem de estar no topo.
+ * `nomes` é a lista para o campo de sugestões, já ordenada. `porChave` guarda
+ * os lançamentos de cada nome, que é o que o voto da categoria precisa.
  */
-export function nomesConhecidos(
+export interface IndiceDeNomes {
+  nomes: NomeConhecido[];
+  porChave: Map<string, Entry[]>;
+}
+
+/**
+ * Percorre a carteira uma vez; quem chama guarda o resultado.
+ *
+ * A ordem dos nomes importa porque o `<datalist>` do navegador mostra as
+ * primeiras opções sem rolar: o que a pessoa lança toda semana tem de estar
+ * no topo.
+ */
+export function indexarNomes(
   entries: readonly Entry[],
   limite: number = LIMITE_DE_NOMES,
-): NomeConhecido[] {
-  const porChave = new Map<string, NomeConhecido>();
+): IndiceDeNomes {
+  const porChave = new Map<string, Entry[]>();
+  const resumo = new Map<string, NomeConhecido>();
 
   for (const entry of entries) {
     const nome = entry.description.trim();
@@ -60,9 +83,13 @@ export function nomesConhecidos(
     const chave = textoComparavel(nome);
     if (!chave) continue;
 
-    const atual = porChave.get(chave);
+    const lista = porChave.get(chave);
+    if (lista) lista.push(entry);
+    else porChave.set(chave, [entry]);
+
+    const atual = resumo.get(chave);
     if (!atual) {
-      porChave.set(chave, { nome, chave, quantas: 1, ultima: entry.date });
+      resumo.set(chave, { nome, chave, quantas: 1, ultima: entry.date });
       continue;
     }
     atual.quantas += 1;
@@ -74,9 +101,19 @@ export function nomesConhecidos(
     }
   }
 
-  return [...porChave.values()]
+  const nomes = [...resumo.values()]
     .sort((a, b) => b.quantas - a.quantas || b.ultima.localeCompare(a.ultima) || a.chave.localeCompare(b.chave))
     .slice(0, limite);
+
+  return { nomes, porChave };
+}
+
+/** Os nomes já usados, do mais repetido para o menos. */
+export function nomesConhecidos(
+  entries: readonly Entry[],
+  limite: number = LIMITE_DE_NOMES,
+): NomeConhecido[] {
+  return indexarNomes(entries, limite).nomes;
 }
 
 /** O que foi lembrado sobre um nome, para preencher o formulário. */
@@ -118,17 +155,20 @@ const MINIMO_DE_LETRAS = 3;
  * diferente de preencher com um palpite.
  */
 export function lembrar(
-  entries: readonly Entry[],
+  indice: IndiceDeNomes,
   descricao: string,
   permitidos: Permitidos = {},
 ): Lembranca | null {
   const alvo = textoComparavel(descricao);
   if (alvo.length < MINIMO_DE_LETRAS) return null;
 
-  const exatos = entries.filter((e) => textoComparavel(e.description) === alvo);
-  const achados = exatos.length > 0
-    ? exatos
-    : entries.filter((e) => descricoesCasam(e.description, descricao));
+  // Primeiro o nome exato, que é uma consulta só. Só quando ele não existe é
+  // que vale procurar parecido — e aí a varredura é pelos NOMES conhecidos,
+  // que são poucos, e não pelos lançamentos, que são muitos.
+  const exatos = indice.porChave.get(alvo);
+  const achados = exatos ?? indice.nomes
+    .filter((candidato) => descricoesCasam(candidato.nome, descricao))
+    .flatMap((candidato) => indice.porChave.get(candidato.chave) ?? []);
   if (achados.length === 0) return null;
 
   // Do mais recente para o mais antigo: o desempate por recência sai de graça

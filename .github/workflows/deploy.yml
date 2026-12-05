@@ -76,6 +76,7 @@ jobs:
           npm run test:ditado
           npm run test:novidades
           npm run test:recorrentes
+          npm run test:digitacao
           npm run build
           npm run test:dois
 
