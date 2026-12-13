@@ -33,7 +33,12 @@ writeFileSync(
 );
 const CARTEIRA = execFileSync('npx', ['tsx', gerador], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 
-const LARGURAS = [320, 360, 390, 414, 480, 768, 1024, 1280, 1600];
+/* 1100 está aqui por um estouro real: é a largura em que a grade dos eixos
+   passa a caber três colunas estreitas, e nem 1024 (duas colunas) nem 1280
+   (três folgadas) mostravam o problema. Toda troca de número de colunas tem
+   uma largura logo acima dela onde a coluna fica no seu mínimo — é ali que
+   se quebra. */
+const LARGURAS = [320, 360, 390, 414, 480, 768, 1024, 1100, 1280, 1600];
 const PAGINAS = ['painel', 'lancamentos', 'recorrentes', 'parceladas', 'investimentos', 'ajustes'];
 const GRAOS = ['Dia', 'Mês', 'Trimestre', 'Ano', 'Tudo'];
 

@@ -865,10 +865,29 @@ textarea.input { resize: vertical; min-height: 64px; }
    que duas filas de botões não sejam lidas como um controle só quebrado. */
 /* Quantas colunas couberem, de 16rem cada: com dois eixos dá duas, com três
    dá três no notebook e duas no tablet, sem deixar meia fila vazia ao lado do
-   último — que foi o que apareceu ao acrescentar o eixo de origem. */
+   último — que foi o que apareceu ao acrescentar o eixo de origem.
+
+   Com um mínimo FIXO na coluna, o controle de dentro pode não caber nela: com
+   três eixos a 1100px a coluna ficava com 262px e a fila de quatro botões
+   precisava de 333, estourando a página em 46px. Daí as duas regras abaixo —
+   a coluna vira um contêiner, e o controle responde à largura DELA, não à da
+   janela. A largura da janela não diz nada sobre quanto sobrou para cada
+   eixo. */
 .eixos-do-recorte {
   display: grid; gap: 10px;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.eixos-do-recorte .eixo { container-type: inline-size; }
+/* Sem espaço para quatro botões lado a lado, viram dois por dois. */
+@container (max-width: 23rem) {
+  .segmented.duas-linhas { grid-template-columns: 1fr 1fr; }
+}
+/* E a rede por baixo de tudo: se nem assim couber — fonte maior, tradução mais
+   longa, um aparelho que mede diferente —, o texto quebra dentro do botão em
+   vez de a página inteira rolar de lado. */
+.eixos-do-recorte .segmented { min-width: 0; }
+.eixos-do-recorte .segmented button {
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2;
 }
 .eixos-do-recorte .eixo { display: grid; gap: 4px; min-width: 0; }
 .rotulo-do-eixo {

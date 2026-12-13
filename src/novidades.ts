@@ -49,6 +49,7 @@ export const NOVIDADES: Novidade[] = [
     titulo: 'Filtrar por avulso, parcelado ou recorrente',
     itens: [
       'Em **Lançamentos** e no **Painel** há um terceiro filtro, **Origem**: avulsos, parcelados ou recorrentes — as mesmas três palavras com que você cria um lançamento.',
+      'E a sugestão de nomes no campo **Descrição** passou a funcionar também em **Parcelado** e **Recorrente**, trazendo a categoria junto. Funcionava só no avulso.',
       'Ele soma aos dois que já existiam em vez de substituí-los: dá para pedir *"as saídas parceladas que estão atrasadas"*.',
       'No Painel ele vale para os **números**, e não só para a lista: escolher Parcelados responde quanto do mês está comprometido em parcelas.',
     ],

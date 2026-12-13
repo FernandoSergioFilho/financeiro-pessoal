@@ -16,6 +16,12 @@
  *    carteira inteira — uns sessenta milissegundos por letra com mil e
  *    quinhentos lançamentos. O campo parecia não aceitar o que se digitava.
  *
+ * **As sugestões valem nas três abas.** A lista de nomes já usados morava
+ * dentro do formulário avulso, e por isso parcelado e recorrente apontavam
+ * para um `<datalist>` que não existia naquele momento: o campo tinha `list=`,
+ * o navegador não achava o elemento, e nenhuma sugestão aparecia. Foi assim
+ * que chegou o relato — "só está funcionando no lançamento avulso".
+ *
  * **O custo é medido contra outro campo, e não contra um relógio.** Um teto em
  * milissegundos reprovaria num runner carregado e passaria numa máquina
  * rápida com o defeito de volta. A observação é um campo de texto comum, sem
@@ -159,6 +165,44 @@ for (const largura of [390, 1280]) {
   await ctx.close();
 }
 
+/* ============ 3. a lista de nomes serve às três abas ===================== */
+{
+  const { ctx, p } = await abrir(1280);
+
+  // O "Aluguel" da carteira de teste tem categoria Casa nas três vezes.
+  const abas = [
+    { aba: 'Avulso', campo: '.dialog input[list="nomes-ja-lancados"]' },
+    { aba: 'Parcelado', campo: '.dialog input[placeholder*="Notebook"]' },
+    { aba: 'Recorrente', campo: '.dialog input[placeholder*="Aluguel"]' },
+  ];
+
+  for (const { aba, campo } of abas) {
+    await p.click(`.dialog .segmented button:text-is("${aba}")`);
+    await p.waitForTimeout(350);
+
+    const entrada = p.locator(campo);
+    cobrar((await entrada.count()) === 1, `aba ${aba}: não achei o campo de descrição`);
+    if ((await entrada.count()) !== 1) continue;
+
+    cobrar(await entrada.getAttribute('list') === 'nomes-ja-lancados',
+      `aba ${aba}: o campo de descrição não oferece a lista de nomes`);
+
+    // O `list=` só vale se o elemento existir NA HORA — era exatamente o que
+    // faltava fora do avulso.
+    const opcoes = await p.evaluate(() =>
+      document.getElementById('nomes-ja-lancados')?.querySelectorAll('option').length ?? -1);
+    cobrar(opcoes > 0, `aba ${aba}: a lista de nomes não está na página (${opcoes} opções)`);
+
+    // E escrever um nome conhecido traz a categoria que ele costuma ter.
+    await entrada.fill('Aluguel');
+    await p.waitForTimeout(400);
+    const categoria = await p.locator('.dialog').getByLabel('Categoria', { exact: true }).inputValue();
+    cobrar(categoria === 'casa',
+      `aba ${aba}: escrever um nome conhecido não trouxe a categoria (ficou "${categoria}")`);
+  }
+  await ctx.close();
+}
+
 await b.close();
 
 if (falhas.length) {
@@ -166,4 +210,4 @@ if (falhas.length) {
   for (const f of falhas) console.error('   ·', f);
   process.exit(1);
 }
-console.log('✅ digitação: o valor troca inteiro e a descrição não trava com a carteira cheia');
+console.log('✅ digitação: o valor troca inteiro, a descrição não trava, e as três abas sugerem');

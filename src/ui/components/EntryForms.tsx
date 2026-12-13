@@ -96,6 +96,49 @@ function AccountSelect({
   );
 }
 
+/**
+ * A lista de nomes já usados, para o campo de descrição sugerir.
+ *
+ * O `<datalist>` é do próprio navegador: no celular ele vira a lista de
+ * sugestões do teclado, e no computador abre ao digitar — nada de componente
+ * novo para manter.
+ *
+ * Fica **fora** dos formulários, e não dentro de um deles. Morava dentro do
+ * avulso, e por isso as abas de parcelado e recorrente apontavam para uma
+ * lista que não existia naquele momento: o campo tinha `list=`, o navegador
+ * não achava o elemento, e nenhuma sugestão aparecia. Uma só, no diálogo,
+ * serve às três.
+ */
+function ListaDeNomes() {
+  const { data } = useFinance();
+  const nomes = useMemo(() => indexarNomes(data.entries).nomes, [data.entries]);
+  return (
+    <datalist id={LISTA_DE_NOMES}>
+      {nomes.map((nome) => (
+        <option key={nome.chave} value={nome.nome} />
+      ))}
+    </datalist>
+  );
+}
+
+/**
+ * A categoria que este nome costuma ter — para parcelado e recorrente.
+ *
+ * O avulso faz mais que isto (ver `NewEntryDialog`): traz também o tipo e, se
+ * o valor nunca mudou, o valor. Aqui fica só a categoria, de propósito. Numa
+ * compra parcelada o campo de valor ora é o total ora é a parcela, e um
+ * número certo no campo errado é pior que campo nenhum.
+ */
+function useCategoriaLembrada(): (descricao: string) => string | null {
+  const { data } = useFinance();
+  const indice = useMemo(() => indexarNomes(data.entries), [data.entries]);
+  const permitidas = useMemo(
+    () => new Set(data.categories.filter((c) => !c.archived).map((c) => c.id)),
+    [data.categories],
+  );
+  return (descricao: string) => lembrar(indice, descricao, { categorias: permitidas })?.categoryId ?? null;
+}
+
 /* ------------------------------------------------------------------ avulso */
 
 interface SingleState {
@@ -182,11 +225,6 @@ function SingleFields({
   ouvidoAntes?: string;
 }) {
   const { categories } = useLookups();
-  const { data } = useFinance();
-  // Os nomes já usados, do mais repetido para o menos. O `<datalist>` é do
-  // próprio navegador: no celular ele vira a lista de sugestões do teclado, e
-  // no computador abre ao digitar — nada de componente novo para manter.
-  const nomes = useMemo(() => indexarNomes(data.entries).nomes, [data.entries]);
 
   return (
     <>
@@ -242,11 +280,6 @@ function SingleFields({
           />
         )}
       </Field>
-      <datalist id={LISTA_DE_NOMES}>
-        {nomes.map((nome) => (
-          <option key={nome.chave} value={nome.nome} />
-        ))}
-      </datalist>
 
       <div className="grid cols-2">
         <Field label={state.kind === 'transfer' ? 'De' : 'Conta'} error={errors.accountId}>
@@ -428,6 +461,9 @@ function InstallmentForm({ onDone }: { onDone: () => void }) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [repetidas, setRepetidas] = useState<InstallmentPurchase[] | null>(null);
+  const categoriaLembrada = useCategoriaLembrada();
+  // O que a pessoa escolheu com a própria mão não é sobrescrito pelo nome.
+  const mexeuNaCategoria = useRef(false);
 
   // O total da compra INTEIRA, que é o que o domínio recebe. Digitando o valor
   // da parcela, ele é esse valor vezes o TOTAL de parcelas — e não vezes as
@@ -526,9 +562,19 @@ function InstallmentForm({ onDone }: { onDone: () => void }) {
               id={id}
               className="input"
               autoFocus
+              list={LISTA_DE_NOMES}
+              autoComplete="off"
               placeholder="Notebook, geladeira, passagem…"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                // A categoria que este nome costuma ter, sem tocar no valor:
+                // aqui ele ora é o total, ora é a parcela.
+                if (!mexeuNaCategoria.current) {
+                  const lembrada = categoriaLembrada(e.target.value);
+                  if (lembrada) setCategoryId(lembrada);
+                }
+              }}
             />
           )}
         </Field>
@@ -621,7 +667,10 @@ function InstallmentForm({ onDone }: { onDone: () => void }) {
               value={categoryId}
               kind="expense"
               categories={categories}
-              onChange={setCategoryId}
+              onChange={(escolhida) => {
+                mexeuNaCategoria.current = true;
+                setCategoryId(escolhida);
+              }}
             />
           )}
         </Field>
@@ -725,6 +774,9 @@ function RecurringFields({
   errors: Record<string, string | undefined>;
 }) {
   const { categories } = useLookups();
+  const categoriaLembrada = useCategoriaLembrada();
+  // O que a pessoa escolheu com a própria mão não é sobrescrito pelo nome.
+  const mexeuNaCategoria = useRef(false);
 
   return (
     <>
@@ -765,9 +817,14 @@ function RecurringFields({
           <input
             id={id}
             className="input"
+            list={LISTA_DE_NOMES}
+            autoComplete="off"
             placeholder="Aluguel, salário, assinatura…"
             value={value.description}
-            onChange={(e) => set({ description: e.target.value })}
+            onChange={(e) => {
+              const lembrada = mexeuNaCategoria.current ? null : categoriaLembrada(e.target.value);
+              set({ description: e.target.value, ...(lembrada ? { categoryId: lembrada } : {}) });
+            }}
           />
         )}
       </Field>
@@ -795,7 +852,10 @@ function RecurringFields({
                 value={value.categoryId}
                 kind={value.kind}
                 categories={categories}
-                onChange={(categoryId) => set({ categoryId })}
+                onChange={(categoryId) => {
+                  mexeuNaCategoria.current = true;
+                  set({ categoryId });
+                }}
               />
             )}
           </Field>
@@ -1376,6 +1436,10 @@ export function NewEntryDialog({ defaultDate, onClose }: { defaultDate?: string;
         </>
       }
     >
+      {/* Uma lista para as três abas: ela morava dentro do avulso, e por isso
+          as outras duas apontavam para um elemento que não existia. */}
+      <ListaDeNomes />
+
       <Segmented
         options={[
           { value: 'single', label: 'Avulso' },
@@ -1619,6 +1683,7 @@ export function EditEntryDialog({ entry, onClose }: { entry: DisplayEntry; onClo
         </>
       }
     >
+      <ListaDeNomes />
       <form id="edit-form" onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {(entry.recurringId || isInstallment) && (
           <div className="banner">
