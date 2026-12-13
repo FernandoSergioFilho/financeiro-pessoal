@@ -44,6 +44,16 @@ export interface Novidade {
  */
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-13-filtro-de-origem',
+    data: '2026-12-13',
+    titulo: 'Filtrar por avulso, parcelado ou recorrente',
+    itens: [
+      'Em **Lançamentos** e no **Painel** há um terceiro filtro, **Origem**: avulsos, parcelados ou recorrentes — as mesmas três palavras com que você cria um lançamento.',
+      'Ele soma aos dois que já existiam em vez de substituí-los: dá para pedir *"as saídas parceladas que estão atrasadas"*.',
+      'No Painel ele vale para os **números**, e não só para a lista: escolher Parcelados responde quanto do mês está comprometido em parcelas.',
+    ],
+  },
+  {
     id: '2026-12-05-ler-a-fatura-inteira',
     data: '2026-12-05',
     titulo: 'A importação lê o documento inteiro antes de perguntar',

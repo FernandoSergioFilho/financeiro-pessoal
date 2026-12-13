@@ -1,5 +1,5 @@
 /**
- * O recorte da lista de lançamentos, em dois eixos que se combinam.
+ * O recorte da lista de lançamentos, em três eixos que se combinam.
  *
  * Antes era um controle só, com seis opções na mesma fila: Tudo, Saídas,
  * Entradas, Transferências, Em aberto, Atrasados. Escolher uma apagava a
@@ -14,9 +14,14 @@
  * "Atrasado" fica no eixo da situação, e não num eixo próprio, porque é um
  * caso de "em aberto": em aberto com a data já passada. Pô-lo à parte deixaria
  * escolher "confirmado e atrasado", que não quer dizer nada.
+ *
+ * O terceiro eixo — avulso, parcelado, recorrente — entrou pelo mesmo motivo
+ * que o segundo: é outra pergunta independente, e sem ela não havia como pedir
+ * "as saídas parceladas que estão atrasadas". Ver `domain/origem.ts`.
  */
 
 import { quandoSai } from './faturas.ts';
+import { ORIGENS, passaNaOrigem, type OrigemDaLista } from './origem.ts';
 import type { DisplayEntry } from './types.ts';
 
 export type TipoDaLista = 'tudo' | 'expense' | 'income' | 'transfer';
@@ -25,10 +30,11 @@ export type SituacaoDaLista = 'tudo' | 'confirmado' | 'em-aberto' | 'atrasado';
 export interface RecorteDaLista {
   tipo: TipoDaLista;
   situacao: SituacaoDaLista;
+  origem: OrigemDaLista;
 }
 
 /** Sem recorte nenhum: o período inteiro. */
-export const RECORTE_ABERTO: RecorteDaLista = { tipo: 'tudo', situacao: 'tudo' };
+export const RECORTE_ABERTO: RecorteDaLista = { tipo: 'tudo', situacao: 'tudo', origem: 'tudo' };
 
 export const TIPOS: { valor: TipoDaLista; rotulo: string }[] = [
   { valor: 'tudo', rotulo: 'Tudo' },
@@ -59,11 +65,11 @@ export function dimensoesDoAtalho(atalho: AtalhoDeRecorte): RecorteDaLista {
     case 'expense':
     case 'income':
     case 'transfer':
-      return { tipo: atalho, situacao: 'tudo' };
+      return { ...RECORTE_ABERTO, tipo: atalho };
     case 'pending':
-      return { tipo: 'tudo', situacao: 'em-aberto' };
+      return { ...RECORTE_ABERTO, situacao: 'em-aberto' };
     case 'atrasados':
-      return { tipo: 'tudo', situacao: 'atrasado' };
+      return { ...RECORTE_ABERTO, situacao: 'atrasado' };
     default:
       return RECORTE_ABERTO;
   }
@@ -91,11 +97,13 @@ function passaNaSituacao(entry: DisplayEntry, situacao: SituacaoDaLista, hoje: s
 }
 
 export function passaNoRecorte(entry: DisplayEntry, recorte: RecorteDaLista, hoje: string): boolean {
-  return passaNoTipo(entry, recorte.tipo) && passaNaSituacao(entry, recorte.situacao, hoje);
+  return passaNoTipo(entry, recorte.tipo)
+    && passaNaSituacao(entry, recorte.situacao, hoje)
+    && passaNaOrigem(entry, recorte.origem);
 }
 
 export function temRecorte(recorte: RecorteDaLista): boolean {
-  return recorte.tipo !== 'tudo' || recorte.situacao !== 'tudo';
+  return recorte.tipo !== 'tudo' || recorte.situacao !== 'tudo' || recorte.origem !== 'tudo';
 }
 
 /**
@@ -108,9 +116,11 @@ export function temRecorte(recorte: RecorteDaLista): boolean {
 export function descreverRecorte(recorte: RecorteDaLista): string {
   const tipo = TIPOS.find((t) => t.valor === recorte.tipo);
   const situacao = SITUACOES.find((s) => s.valor === recorte.situacao);
+  const origem = ORIGENS.find((o) => o.valor === recorte.origem);
   const partes = [
     recorte.tipo === 'tudo' ? '' : tipo!.rotulo.toLowerCase(),
     recorte.situacao === 'tudo' ? '' : situacao!.rotulo.toLowerCase(),
+    recorte.origem === 'tudo' ? '' : origem!.rotulo.toLowerCase(),
   ].filter(Boolean);
   return partes.join(' · ');
 }

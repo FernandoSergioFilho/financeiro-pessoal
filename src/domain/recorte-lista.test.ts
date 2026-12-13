@@ -34,35 +34,35 @@ describe('os dois eixos se combinam', () => {
     todos.filter((e) => passaNoRecorte(e, recorte, HOJE)).map((e) => e.id);
 
   it('saídas e atrasados, juntos, deixam só a saída atrasada', () => {
-    expect(filtrar({ tipo: 'expense', situacao: 'atrasado' })).toEqual(['a']);
+    expect(filtrar({ tipo: 'expense', situacao: 'atrasado', origem: 'tudo' })).toEqual(['a']);
   });
 
   it('cada eixo sozinho continua valendo', () => {
-    expect(filtrar({ tipo: 'expense', situacao: 'tudo' })).toEqual(['a', 'b', 'c']);
-    expect(filtrar({ tipo: 'tudo', situacao: 'atrasado' })).toEqual(['a', 'd']);
+    expect(filtrar({ tipo: 'expense', situacao: 'tudo', origem: 'tudo' })).toEqual(['a', 'b', 'c']);
+    expect(filtrar({ tipo: 'tudo', situacao: 'atrasado', origem: 'tudo' })).toEqual(['a', 'd']);
   });
 
   it('sem recorte nenhum, passa tudo', () => {
     expect(filtrar(RECORTE_ABERTO)).toEqual(['a', 'b', 'c', 'd']);
     expect(temRecorte(RECORTE_ABERTO)).toBe(false);
-    expect(temRecorte({ tipo: 'expense', situacao: 'tudo' })).toBe(true);
+    expect(temRecorte({ tipo: 'expense', situacao: 'tudo', origem: 'tudo' })).toBe(true);
   });
 
   it('atrasado é em aberto com data passada, e não qualquer data passada', () => {
-    expect(passaNoRecorte(saidaPaga, { tipo: 'tudo', situacao: 'atrasado' }, HOJE)).toBe(false);
-    expect(passaNoRecorte(saidaFutura, { tipo: 'tudo', situacao: 'atrasado' }, HOJE)).toBe(false);
+    expect(passaNoRecorte(saidaPaga, { tipo: 'tudo', situacao: 'atrasado', origem: 'tudo' }, HOJE)).toBe(false);
+    expect(passaNoRecorte(saidaFutura, { tipo: 'tudo', situacao: 'atrasado', origem: 'tudo' }, HOJE)).toBe(false);
   });
 
   it('o que vence hoje ainda não está atrasado', () => {
     const hoje = lancamento({ status: 'pending', date: HOJE });
-    expect(passaNoRecorte(hoje, { tipo: 'tudo', situacao: 'atrasado' }, HOJE)).toBe(false);
-    expect(passaNoRecorte(hoje, { tipo: 'tudo', situacao: 'em-aberto' }, HOJE)).toBe(true);
+    expect(passaNoRecorte(hoje, { tipo: 'tudo', situacao: 'atrasado', origem: 'tudo' }, HOJE)).toBe(false);
+    expect(passaNoRecorte(hoje, { tipo: 'tudo', situacao: 'em-aberto', origem: 'tudo' }, HOJE)).toBe(true);
   });
 
   it('confirmado e em aberto se dividem sem sobra', () => {
     for (const entrada of todos) {
-      const confirmado = passaNoRecorte(entrada, { tipo: 'tudo', situacao: 'confirmado' }, HOJE);
-      const aberto = passaNoRecorte(entrada, { tipo: 'tudo', situacao: 'em-aberto' }, HOJE);
+      const confirmado = passaNoRecorte(entrada, { tipo: 'tudo', situacao: 'confirmado', origem: 'tudo' }, HOJE);
+      const aberto = passaNoRecorte(entrada, { tipo: 'tudo', situacao: 'em-aberto', origem: 'tudo' }, HOJE);
       expect(confirmado).toBe(!aberto);
     }
   });
@@ -83,7 +83,7 @@ describe('os dois eixos se combinam', () => {
  */
 describe('atrasado é pela data em que o dinheiro SAI', () => {
   const HOJE_AQUI = '2026-09-24';
-  const atrasado = (e: DisplayEntry) => passaNoRecorte(e, { tipo: 'tudo', situacao: 'atrasado' }, HOJE_AQUI);
+  const atrasado = (e: DisplayEntry) => passaNoRecorte(e, { tipo: 'tudo', situacao: 'atrasado', origem: 'tudo' }, HOJE_AQUI);
 
   /** Compra de 20/08 na fatura que vence em 28/09 — não está atrasada. */
   const compraNoCartao = lancamento({
@@ -104,8 +104,8 @@ describe('atrasado é pela data em que o dinheiro SAI', () => {
   it('a compra no cartão continua sendo "em aberto"', () => {
     // Ela não é atrasada, mas também não é confirmada: o dinheiro ainda vai
     // sair. Consertar o atraso não pode fazê-la sumir do outro filtro.
-    expect(passaNoRecorte(compraNoCartao, { tipo: 'tudo', situacao: 'em-aberto' }, HOJE_AQUI)).toBe(true);
-    expect(passaNoRecorte(compraNoCartao, { tipo: 'tudo', situacao: 'confirmado' }, HOJE_AQUI)).toBe(false);
+    expect(passaNoRecorte(compraNoCartao, { tipo: 'tudo', situacao: 'em-aberto', origem: 'tudo' }, HOJE_AQUI)).toBe(true);
+    expect(passaNoRecorte(compraNoCartao, { tipo: 'tudo', situacao: 'confirmado', origem: 'tudo' }, HOJE_AQUI)).toBe(false);
   });
 
   it('sem data de caixa, vale a data do lançamento, como sempre', () => {
@@ -118,9 +118,9 @@ describe('atrasado é pela data em que o dinheiro SAI', () => {
 describe('os atalhos do painel viram posição nos dois eixos', () => {
   it('cada atalho cai onde deve', () => {
     expect(dimensoesDoAtalho('all')).toEqual(RECORTE_ABERTO);
-    expect(dimensoesDoAtalho('expense')).toEqual({ tipo: 'expense', situacao: 'tudo' });
-    expect(dimensoesDoAtalho('pending')).toEqual({ tipo: 'tudo', situacao: 'em-aberto' });
-    expect(dimensoesDoAtalho('atrasados')).toEqual({ tipo: 'tudo', situacao: 'atrasado' });
+    expect(dimensoesDoAtalho('expense')).toEqual({ tipo: 'expense', situacao: 'tudo', origem: 'tudo' });
+    expect(dimensoesDoAtalho('pending')).toEqual({ tipo: 'tudo', situacao: 'em-aberto', origem: 'tudo' });
+    expect(dimensoesDoAtalho('atrasados')).toEqual({ tipo: 'tudo', situacao: 'atrasado', origem: 'tudo' });
   });
 
   /*
@@ -146,12 +146,12 @@ describe('os atalhos do painel viram posição nos dois eixos', () => {
 
 describe('descreverRecorte', () => {
   it('diz os dois eixos quando os dois estão postos', () => {
-    expect(descreverRecorte({ tipo: 'expense', situacao: 'atrasado' })).toBe('saídas · atrasados');
+    expect(descreverRecorte({ tipo: 'expense', situacao: 'atrasado', origem: 'tudo' })).toBe('saídas · atrasados');
   });
 
   it('diz só o que está posto', () => {
-    expect(descreverRecorte({ tipo: 'expense', situacao: 'tudo' })).toBe('saídas');
-    expect(descreverRecorte({ tipo: 'tudo', situacao: 'em-aberto' })).toBe('em aberto');
+    expect(descreverRecorte({ tipo: 'expense', situacao: 'tudo', origem: 'tudo' })).toBe('saídas');
+    expect(descreverRecorte({ tipo: 'tudo', situacao: 'em-aberto', origem: 'tudo' })).toBe('em aberto');
     expect(descreverRecorte(RECORTE_ABERTO)).toBe('');
   });
 });

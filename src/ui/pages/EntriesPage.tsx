@@ -9,6 +9,7 @@ import {
   RECORTE_ABERTO, SITUACOES, TIPOS, descreverRecorte, dimensoesDoAtalho, passaNoRecorte, temRecorte,
   type RecorteDaLista,
 } from '../../domain/recorte-lista.ts';
+import { ORIGENS } from '../../domain/origem.ts';
 import { formatMoney } from '../../domain/money.ts';
 import { lerLoteDePagamento, rotuloDoLote } from '../../domain/pagamentos.ts';
 import { rotuloDoPeriodo, type Periodo } from '../../domain/period.ts';
@@ -123,10 +124,10 @@ export function EntriesPage({
     <>
       <BarraDeFiltros valor={busca} onChange={setBusca} placeholder="Buscar lançamento…" />
 
-      {/* Dois controles, e não um: tipo e situação são perguntas
-          independentes, e a lista responde às duas ao mesmo tempo. Os rótulos
-          à esquerda existem para que duas filas de botões não sejam lidas como
-          um controle só quebrado no meio. */}
+      {/* Três controles, e não um: tipo, situação e origem são perguntas
+          independentes, e a lista responde às três ao mesmo tempo. Os rótulos
+          existem para que filas de botões lado a lado não sejam lidas como um
+          controle só quebrado no meio. */}
       <div className="eixos-do-recorte">
         <div className="eixo">
           <span className="rotulo-do-eixo">Tipo</span>
@@ -153,6 +154,22 @@ export function EntriesPage({
                 aria-pressed={recorte.situacao === opcao.valor}
                 title={opcao.explicacao}
                 onClick={() => setRecorte((r) => ({ ...r, situacao: opcao.valor }))}
+              >
+                {opcao.rotulo}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="eixo">
+          <span className="rotulo-do-eixo">Origem</span>
+          <div className="segmented duas-linhas">
+            {ORIGENS.map((opcao) => (
+              <button
+                key={opcao.valor}
+                type="button"
+                aria-pressed={recorte.origem === opcao.valor}
+                title={opcao.explicacao}
+                onClick={() => setRecorte((r) => ({ ...r, origem: opcao.valor }))}
               >
                 {opcao.rotulo}
               </button>

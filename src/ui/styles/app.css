@@ -863,7 +863,13 @@ textarea.input { resize: vertical; min-height: 64px; }
 /* Os dois eixos do recorte da lista: tipo e situação, lado a lado no
    notebook e um embaixo do outro no celular. O rótulo à esquerda existe para
    que duas filas de botões não sejam lidas como um controle só quebrado. */
-.eixos-do-recorte { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Quantas colunas couberem, de 16rem cada: com dois eixos dá duas, com três
+   dá três no notebook e duas no tablet, sem deixar meia fila vazia ao lado do
+   último — que foi o que apareceu ao acrescentar o eixo de origem. */
+.eixos-do-recorte {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
 .eixos-do-recorte .eixo { display: grid; gap: 4px; min-width: 0; }
 .rotulo-do-eixo {
   font-size: 0.72rem; font-weight: 640; letter-spacing: 0.05em;

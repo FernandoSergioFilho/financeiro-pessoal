@@ -1,6 +1,6 @@
 /** Painel do período: onde o dinheiro está, para onde foi e o que ainda vem. */
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { addDays, addMonthsToKey, formatDate, monthEnd, monthKey, today } from '../../domain/date.ts';
 import {
@@ -10,6 +10,7 @@ import { faturasAbertas } from '../../domain/faturas.ts';
 import { agruparPorInstituicao } from '../../domain/institutions.ts';
 import { calcularOrcamento } from '../../domain/orcamento.ts';
 import { RECORTES, filtrarPorSituacao, sufixoDoRecorte, type RecorteDeSituacao } from '../../domain/situacao.ts';
+import { ORIGENS, filtrarPorOrigem, sufixoDaOrigem, type OrigemDaLista } from '../../domain/origem.ts';
 import { formatMoney } from '../../domain/money.ts';
 import {
   INICIO_DOS_TEMPOS,
@@ -166,10 +167,24 @@ export function Dashboard({
   // O recorte é aplicado antes de qualquer conta, para que todo indicador da
   // tela fale do mesmo conjunto — e não um do total e outro só do realizado.
   const [recorte, setRecorte] = useState<RecorteDeSituacao>('tudo');
+  /*
+   * O eixo da origem, ao lado do da situação.
+   *
+   * Vale para o painel inteiro pelo mesmo motivo que o da situação: filtrar só
+   * a lista e deixar os números falando de outra coisa faria a tela se
+   * contradizer. "Quanto comprometi em parcelas neste mês" é a pergunta que
+   * ele responde, e ela é de número, não de lista.
+   */
+  const [origem, setOrigem] = useState<OrigemDaLista>('tudo');
+  /** O recorte inteiro, num lugar só: todo número da tela passa por aqui. */
+  const recortar = useCallback(
+    (lista: readonly DisplayEntry[]) => filtrarPorOrigem(filtrarPorSituacao(lista, recorte), origem),
+    [recorte, origem],
+  );
   const [vista, setVista] = useState<VistaDoPainel>(lerVista);
   const mostra = (qual: Exclude<VistaDoPainel, 'tudo'>) => vista === 'tudo' || vista === qual;
-  const entradas = useMemo(() => filtrarPorSituacao(doPeriodo, recorte), [doPeriodo, recorte]);
-  const sufixo = sufixoDoRecorte(recorte);
+  const entradas = useMemo(() => recortar(doPeriodo), [doPeriodo, recortar]);
+  const sufixo = `${sufixoDoRecorte(recorte)}${sufixoDaOrigem(origem)}`;
 
   // O eixo do gráfico não pode ir do ano zero ao ano 9999: com "Tudo", o
   // intervalo encolhe para o que existe de verdade.
@@ -254,17 +269,17 @@ export function Dashboard({
   const series = useMemo(() => {
     const ultimo = monthKey(janela.ate);
     const meses = Array.from({ length: MAX_BARRAS }, (_, i) => addMonthsToKey(ultimo, i - (MAX_BARRAS - 1)));
-    const range = filtrarPorSituacao(entriesInRange(data, `${meses[0]}-01`, monthEnd(meses.at(-1)!)), recorte);
+    const range = recortar(entriesInRange(data, `${meses[0]}-01`, monthEnd(meses.at(-1)!)));
     return monthlySeries(range, meses);
-  }, [data, janela.ate, recorte]);
+  }, [data, janela.ate, recortar]);
 
   const comparavel = podeMover(periodo);
   const anterior = useMemo(() => {
     if (!comparavel) return [];
     const passado = moverPeriodo(periodo, -1);
     const { de, ate } = intervaloVisivel(passado, []);
-    return filtrarPorSituacao(entriesInRange(data, de, ate), recorte);
-  }, [comparavel, data, periodo, recorte]);
+    return recortar(entriesInRange(data, de, ate));
+  }, [comparavel, data, periodo, recortar]);
 
   const mudancas = useMemo(
     () => (comparavel ? categoryChanges(entradas, anterior, categories) : []),
@@ -353,21 +368,41 @@ export function Dashboard({
 
       {/* O recorte por situação e a leitura do período ficam juntos, e ao lado
           dos números: quem olha o painel é quem quer saber o que fazer com ele. */}
-      <div className="row wrap">
-        <div className="segmented scroll-x">
-          {RECORTES.map((opcao) => (
-            <button
-              key={opcao.valor}
-              type="button"
-              aria-pressed={recorte === opcao.valor}
-              title={opcao.explicacao}
-              onClick={() => setRecorte(opcao.valor)}
-            >
-              {opcao.rotulo}
-            </button>
-          ))}
+      <div className="row wrap" style={{ alignItems: 'flex-end' }}>
+        <div className="eixos-do-recorte" style={{ flex: '1 1 22rem' }}>
+          <div className="eixo">
+            <span className="rotulo-do-eixo">Situação</span>
+            <div className="segmented scroll-x">
+              {RECORTES.map((opcao) => (
+                <button
+                  key={opcao.valor}
+                  type="button"
+                  aria-pressed={recorte === opcao.valor}
+                  title={opcao.explicacao}
+                  onClick={() => setRecorte(opcao.valor)}
+                >
+                  {opcao.rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="eixo">
+            <span className="rotulo-do-eixo">Origem</span>
+            <div className="segmented duas-linhas">
+              {ORIGENS.map((opcao) => (
+                <button
+                  key={opcao.valor}
+                  type="button"
+                  aria-pressed={origem === opcao.valor}
+                  title={opcao.explicacao}
+                  onClick={() => setOrigem(opcao.valor)}
+                >
+                  {opcao.rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <span className="spacer" />
         <BotaoDeAnalise periodo={periodo} entradas={entradas} />
       </div>
 
