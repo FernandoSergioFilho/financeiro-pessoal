@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPurchase } from '../domain/installments.ts';
 import type { Entry, FinanceData, RecurringRule } from '../domain/types.ts';
+import { emptyData } from '../data/schema.ts';
 import { accountInUse, reducer } from './reducer.ts';
 
 const STAMP = '2026-09-01T00:00:00.000Z';
@@ -224,5 +225,42 @@ describe('categorias', () => {
     expect(s.categories).toHaveLength(0);
     expect(s.entries[0]).toMatchObject({ categoryId: null, amount: 15000 });
     expect(s.recurring[0]!.categoryId).toBeNull();
+  });
+});
+
+describe('a carteira que entra é limpa dos campos de tela', () => {
+  /*
+   * `data/replace` é o portão único: a carga do aparelho, o que vem da nuvem e
+   * o backup restaurado passam todos por aqui. Um `caixa` gravado por engano
+   * não envelhece sozinho — fica colado no lançamento e a lista passa a
+   * posicioná-lo pelo dia errado, para sempre. Ver `domain/gravavel.ts`.
+   */
+  const sujo = {
+    ...emptyData(),
+    entries: [
+      {
+        id: 'e1', date: '2026-12-29', description: 'Salário', amount: 264475,
+        kind: 'income' as const, accountId: 'cc', toAccountId: null, categoryId: null,
+        status: 'pending' as const, recurringId: 'r1', occurrenceDate: '2027-01-10',
+        purchaseId: null, installmentNumber: null, installmentTotal: null,
+        createdAt: 'x', updatedAt: 'x',
+        // o que não deveria estar gravado:
+        caixa: '2027-01-08', foraDoCaixa: true,
+      } as unknown as Entry,
+    ],
+  };
+
+  it('tira o dia de caixa de quem já foi gravado com ele', () => {
+    const depois = reducer(emptyData(), { type: 'data/replace', data: sujo });
+    expect('caixa' in depois.entries[0]!).toBe(false);
+    expect('foraDoCaixa' in depois.entries[0]!).toBe(false);
+    expect(depois.entries[0]!.date).toBe('2026-12-29');
+  });
+
+  it('não mexe em nada quando não há o que limpar', () => {
+    const limpo = { ...emptyData(), entries: [{ ...sujo.entries[0]! }] };
+    delete (limpo.entries[0] as Record<string, unknown>).caixa;
+    delete (limpo.entries[0] as Record<string, unknown>).foraDoCaixa;
+    expect(reducer(emptyData(), { type: 'data/replace', data: limpo })).toBe(limpo);
   });
 });

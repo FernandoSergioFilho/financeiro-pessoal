@@ -17,6 +17,7 @@ import {
 
 import type { Copia } from '../domain/backup.ts';
 import { dividirRecorrente } from '../domain/divisao-recorrente.ts';
+import { semCamposDerivados } from '../domain/gravavel.ts';
 import { buildPurchase, type PurchaseDraft } from '../domain/installments.ts';
 import type {
   Account,
@@ -182,7 +183,10 @@ export function FinanceProvider({
         dispatch({ type: 'entry/delete', id, deletedAt: now() });
       },
       materialize(projection, patch) {
-        const { id: _id, projected: _projected, ...rest } = projection;
+        // `semCamposDerivados` é o que impede o `caixa` da projeção de ser
+        // gravado junto: ele é calculado para a tela e, colado no lançamento,
+        // passa a mandar na posição dele para sempre. Ver `domain/gravavel.ts`.
+        const { id: _id, projected: _projected, ...rest } = semCamposDerivados(projection);
         const entry = makeEntry({ ...rest, ...patch });
         dispatch({ type: 'entry/create', entry });
         return entry;

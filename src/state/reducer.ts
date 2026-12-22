@@ -6,6 +6,7 @@
 
 import { semearSemApagar } from '../data/seed.ts';
 import { contaEmUso } from '../domain/accounts.ts';
+import { entriesGravaveis } from '../domain/gravavel.ts';
 import type {
   Account,
   Category,
@@ -76,8 +77,20 @@ export { contaEmUso as accountInUse };
 
 export function reducer(state: FinanceData, action: Action): FinanceData {
   switch (action.type) {
-    case 'data/replace':
-      return action.data;
+    case 'data/replace': {
+      /*
+       * O portão por onde uma carteira inteira entra: a carga do aparelho, o
+       * que vem da nuvem e o backup restaurado passam todos por aqui.
+       *
+       * É onde os campos que são só da tela (`caixa`, `foraDoCaixa`) são
+       * tirados dos lançamentos. Um deles gravado por engano não envelhece
+       * sozinho: fica colado no lançamento para sempre e a lista passa a
+       * posicioná-lo pelo dia errado. O porquê, com o caso que o revelou,
+       * está em `domain/gravavel.ts`.
+       */
+      const entries = entriesGravaveis(action.data.entries);
+      return entries === action.data.entries ? action.data : { ...action.data, entries };
+    }
 
     // Acrescenta só as contas e categorias padrão que faltam, pelo nome. Nunca
     // remove nada e nunca toca em lançamento: é a semeadura que não tem como

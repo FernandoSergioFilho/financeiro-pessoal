@@ -44,6 +44,16 @@ export interface Novidade {
  */
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-22-data-da-ocorrencia',
+    data: '2026-12-22',
+    titulo: 'Mudar a data de uma ocorrência volta a funcionar',
+    itens: [
+      'Ao mudar a data de **um mês só** de uma conta recorrente, o lançamento ficava preso ao dia antigo: um salário gravado em 29 de dezembro aparecia em 8 de janeiro, com etiqueta de cartão numa conta corrente.',
+      'A causa: uma entrada que cai num domingo é antecipada para a sexta, e essa data de antecipação — que é cálculo de tela — estava sendo gravada junto com o lançamento editado.',
+      '**Os lançamentos já gravados assim se corrigem sozinhos** ao abrir esta versão, nos dois aparelhos. Não é preciso refazer nada.',
+    ],
+  },
+  {
     id: '2026-12-13-filtro-de-origem',
     data: '2026-12-13',
     titulo: 'Filtrar por avulso, parcelado ou recorrente',

@@ -16,6 +16,11 @@
  *
  * E a outra metade da escolha: "somente este" tem de continuar mudando um mês
  * só, senão a caixa nova teria estragado o que já funcionava.
+ *
+ * A terceira parte é outro defeito, relatado com a tela na mão: um salário
+ * gravado em 29 de dezembro aparecendo em 8 de janeiro, com etiqueta de cartão
+ * numa conta corrente. A causa está explicada em `domain/gravavel.ts`; aqui se
+ * cobra que o estrago não volte.
  */
 import { chromium } from 'playwright';
 
@@ -161,6 +166,105 @@ for (const [largura, tema] of [[390, 'light'], [1280, 'dark']]) {
   const regras = await p.evaluate(() =>
     JSON.parse(localStorage.getItem('financeiro-pessoal') || '{}').recurring?.length ?? 0);
   cobrar(regras === 1, `"somente este" criou ${regras} regras recorrentes — esperava 1`);
+
+  await ctx.close();
+}
+
+/* ======= Editar a data de uma ocorrência não a prende ao dia antigo ======= */
+/*
+ * O relato: "esse lançamento está caindo pra janeiro, e não deveria".
+ *
+ * Uma entrada recorrente que cai num domingo é antecipada para a sexta — é o
+ * banco pagando o salário antes do fim de semana, e a projeção carrega essa
+ * data de caixa para a tela saber onde pôr a linha. Ao editar a ocorrência, o
+ * lançamento era gravado com a data nova E com aquela data de caixa colada
+ * nele; a lista posiciona pela data de caixa, então o lançamento ficava preso
+ * ao dia antigo para sempre.
+ *
+ * A montagem é relativa a hoje de propósito: o defeito depende de um domingo,
+ * e todo mês tem um entre o dia 8 e o 14.
+ */
+{
+  const agora = new Date();
+  const ano = agora.getUTCFullYear();
+  const mes = agora.getUTCMonth();
+  const dia8 = new Date(Date.UTC(ano, mes, 8));
+  // O primeiro domingo a partir do dia 8: existe em todo mês, e a sexta
+  // anterior a ele nunca cai no mês passado.
+  const domingo = new Date(Date.UTC(ano, mes, 8 + ((7 - dia8.getUTCDay()) % 7)));
+  const sexta = new Date(domingo.getTime() - 2 * 864e5);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const diaDe = (d) => String(d.getUTCDate()).padStart(2, '0');
+  const DIA_NOVO = `${iso(domingo).slice(0, 8)}02`;
+
+  const carteira = JSON.stringify({
+    version: 2,
+    accounts: [{ id: 'cc', name: 'Thayna', kind: 'checking', openingBalance: 100000, color: 'green', updatedAt: T }],
+    categories: [{ id: 'sal', name: 'Salário', kind: 'income', color: 'green', emoji: '💼', updatedAt: T }],
+    entries: [],
+    recurring: [{
+      id: 'r9', description: 'Salário', amount: 264475, kind: 'income', accountId: 'cc',
+      toAccountId: null, categoryId: 'sal', frequency: 'monthly', interval: 1,
+      startDate: iso(domingo), endDate: null, maxOccurrences: null, active: true,
+      skippedDates: [], createdAt: T, updatedAt: T,
+    }],
+    purchases: [], tombstones: [],
+  });
+
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => falhas.push(`erro de página (data da ocorrência): ${e}`));
+  await p.addInitScript((d) => {
+    localStorage.setItem('financeiro-pessoal', d);
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+  }, carteira);
+  await p.goto(`${APP}#/lancamentos`);
+  await p.waitForSelector('.entry');
+
+  // Antes de editar: a projeção de domingo aparece na sexta. Isso é o certo.
+  const cabecalhos = () => p.evaluate(() =>
+    [...document.querySelectorAll('.entry-group, .day-head, .entries > div')]
+      .map((e) => e.textContent?.trim() ?? '').join(' | '));
+  const antes = await cabecalhos();
+  cobrar(antes.includes(`${diaDe(sexta)}/`),
+    `a ocorrência de domingo não foi antecipada para a sexta ${diaDe(sexta)} — "${antes.slice(0, 120)}"`);
+
+  // Agora a edição: muda só a data desta ocorrência.
+  await p.click('.entry:has(.entry-title .text:text-is("Salário"))');
+  await p.waitForSelector('.dialog');
+  await p.waitForTimeout(300);
+  await p.fill('.dialog input[type="date"]', DIA_NOVO);
+  await p.click('.dialog button:has-text("Salvar")');
+  await p.waitForSelector('.alcance', { timeout: 5000 });
+  await p.click('.alcance button:has-text("Somente este")');
+  await p.waitForTimeout(800);
+
+  // O lançamento gravado não pode carregar campo que é só da tela.
+  const gravado = await p.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('financeiro-pessoal') || '{}');
+    return (d.entries ?? []).map((e) => ({ date: e.date, caixa: e.caixa ?? null, fora: e.foraDoCaixa ?? null }));
+  });
+  cobrar(gravado.length === 1, `gravou ${gravado.length} lançamentos — esperava 1`);
+  cobrar(gravado[0]?.date === DIA_NOVO,
+    `gravou a data ${gravado[0]?.date} em vez de ${DIA_NOVO}`);
+  cobrar(gravado[0]?.caixa === null,
+    `o lançamento foi gravado com a data de caixa colada nele (${gravado[0]?.caixa}) — ela é cálculo de tela`);
+
+  // E na lista ele fica no dia novo, sem etiqueta de cartão numa conta corrente.
+  const depois = await p.evaluate(() => [...document.querySelectorAll('.entry')].map((e) => ({
+    nome: e.querySelector('.entry-title .text')?.textContent?.trim() ?? '',
+    etiquetas: [...e.querySelectorAll('.tag')].map((t) => t.textContent?.trim() ?? '').join(' '),
+  })));
+  const salario = depois.find((e) => e.nome === 'Salário');
+  cobrar(salario !== undefined, 'o salário sumiu da lista depois da edição');
+  cobrar(!(salario?.etiquetas ?? '').includes('💳'),
+    `o salário numa conta corrente ganhou etiqueta de cartão — "${salario?.etiquetas}"`);
+
+  const dias = await cabecalhos();
+  cobrar(dias.includes('/02/') || dias.includes(`02/`),
+    `o salário não foi para o dia 02 — cabeçalhos: "${dias.slice(0, 160)}"`);
+  cobrar(!dias.includes(`${diaDe(sexta)}/`),
+    `o salário continua preso à sexta ${diaDe(sexta)}, que era a data de caixa da projeção`);
 
   await ctx.close();
 }
