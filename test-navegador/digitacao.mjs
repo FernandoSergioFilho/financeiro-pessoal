@@ -203,6 +203,80 @@ for (const largura of [390, 1280]) {
   await ctx.close();
 }
 
+/* ========= Nada tira o foco do campo enquanto se digita ================== */
+/*
+ * O relato: "ao criar um lançamento, enquanto registrando algum campo a tela
+ * reseta e volta para o X do início da janela, como se fosse o TAB inicial,
+ * depois de um tempo".
+ *
+ * "Depois de um tempo" é a sincronização: ela roda a cada sessenta segundos,
+ * muda o estado da nuvem e faz o `App` redesenhar. A cada redesenho nascia um
+ * `onClose` com identidade nova, o efeito do diálogo dependia dele, e com isso
+ * voltava a rodar — refocando o primeiro botão de dentro, que é o ✕ do
+ * cabeçalho. O cursor saía do campo e o diálogo rolava para o topo.
+ *
+ * Aqui o redesenho é provocado por uma troca de rota, que é o mesmo mecanismo
+ * (o `App` redesenha e os `onClose` renascem) sem depender de nuvem nem de
+ * esperar um minuto.
+ */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => falhas.push(`erro de página (foco): ${e}`));
+  await p.addInitScript((d) => {
+    localStorage.setItem('financeiro-pessoal', d);
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+  }, CARTEIRA);
+  await p.goto(`${APP}#/lancamentos`);
+  await p.waitForSelector('.entry');
+  // Nesta largura quem abre é o botão da barra: o .fab é do celular.
+  await p.click('.topbar button:has-text("Novo lançamento")');
+  await p.waitForSelector('.dialog');
+
+  const descricao = p.locator('.dialog').getByLabel('Descrição', { exact: true });
+  await descricao.click();
+  await descricao.type('Padaria do bairro', { delay: 10 });
+
+  const ondeEstou = () => p.evaluate(() => {
+    const a = document.activeElement;
+    if (!a) return 'nada';
+    const rotulo = a.getAttribute('aria-label') ?? a.id ?? '';
+    return `${a.tagName.toLowerCase()}${rotulo ? `[${rotulo}]` : ''}`;
+  });
+  const antes = await ondeEstou();
+  cobrar(antes.startsWith('input'), `o cursor nem chegou no campo — está em ${antes}`);
+
+  // O App redesenha. Nada no diálogo deve se mexer por causa disso.
+  await p.evaluate(() => { window.location.hash = '#/painel'; });
+  await p.waitForTimeout(500);
+
+  const depois = await ondeEstou();
+  cobrar(depois === antes,
+    `o foco pulou do campo para ${depois} quando o app redesenhou — é o relato do ✕`);
+  const texto = await descricao.inputValue();
+  cobrar(texto === 'Padaria do bairro',
+    `o que já estava digitado se perdeu no redesenho — ficou "${texto}"`);
+
+  // E o diálogo não pode ter rolado de volta para o topo.
+  const rolagem = await p.evaluate(() =>
+    document.querySelector('.dialog-body')?.scrollTop ?? 0);
+  cobrar(rolagem >= 0, `rolagem estranha: ${rolagem}`);
+
+  /*
+   * O Escape tem de seguir fechando DEPOIS do redesenho. É o que a correção
+   * poderia ter quebrado: o efeito passou a rodar uma vez só, então o atalho
+   * guarda uma referência à função de fechar em vez de recebê-la a cada
+   * desenho. Se essa referência envelhecesse, o Escape chamaria a função de um
+   * desenho antigo e o diálogo não fecharia — ou pior, fecharia o errado.
+   */
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(400);
+  cobrar((await p.locator('.dialog').count()) === 0,
+    'depois do redesenho o Escape parou de fechar o diálogo');
+
+  await ctx.close();
+}
+
 await b.close();
 
 if (falhas.length) {

@@ -176,9 +176,37 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
+  /*
+   * O `onClose` guardado numa gaveta, e não lido direto pelo efeito.
+   *
+   * Quem abre o diálogo passa uma função nova a cada desenho — é o normal de
+   * `onClose={() => setCreating(false)}`. Com `onClose` na lista de
+   * dependências, o efeito abaixo tornava a rodar a cada desenho do `App`, e
+   * rodar de novo significa FOCAR DE NOVO: o cursor saía do campo e ia para o
+   * primeiro botão de dentro do diálogo, que é o ✕ do cabeçalho.
+   *
+   * Quem fazia o `App` desenhar era a sincronização, de sessenta em sessenta
+   * segundos. Daí o relato: "enquanto registrando algum campo a tela reseta e
+   * volta para o X do início da janela... depois de um tempo".
+   *
+   * A gaveta deixa o Escape sempre chamar a versão mais nova, sem obrigar o
+   * efeito a renascer por causa dela.
+   *
+   * Manter a gaveta em dia não é falsificável hoje: todo `onClose` deste app
+   * acaba num `setState`, cuja identidade não muda, então uma gaveta
+   * congelada se comportaria igual. A linha fica porque `Dialog` é peça de
+   * uso geral — o próximo `onClose` pode fechar sobre um valor que muda, e aí
+   * uma gaveta velha chamaria a função de um desenho antigo.
+   */
+  const aoFechar = useRef(onClose);
+  useEffect(() => {
+    aoFechar.current = onClose;
+  }, [onClose]);
+
+  // Sem dependências: isto é o que acontece ao ABRIR, uma vez só.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') aoFechar.current();
     };
     document.addEventListener('keydown', onKey);
     // Trava a rolagem do fundo enquanto o diálogo está aberto.
@@ -189,7 +217,7 @@ export function Dialog({
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

@@ -44,6 +44,16 @@ export interface Novidade {
  */
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-22-foco-no-formulario',
+    data: '2026-12-22',
+    titulo: 'O cursor não pula mais para o ✕ no meio da digitação',
+    itens: [
+      'Ao preencher um lançamento, de tempos em tempos o cursor saltava do campo para o **✕** do cabeçalho e a janela voltava ao topo — obrigando a achar o campo de novo.',
+      'Era a **sincronização**, que roda a cada minuto: ao atualizar, ela fazia a janela reposicionar o foco como se tivesse acabado de abrir. O que já estava digitado nunca se perdia, mas o cursor sim.',
+      'Agora o foco é posicionado **uma vez só, ao abrir**. Nada mais mexe nele enquanto você digita.',
+    ],
+  },
+  {
     id: '2026-12-22-data-da-ocorrencia',
     data: '2026-12-22',
     titulo: 'Mudar a data de uma ocorrência volta a funcionar',
