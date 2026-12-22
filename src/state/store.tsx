@@ -17,7 +17,7 @@ import {
 
 import type { Copia } from '../domain/backup.ts';
 import { dividirRecorrente } from '../domain/divisao-recorrente.ts';
-import { semCamposDerivados } from '../domain/gravavel.ts';
+import { lancamentosComCampoDerivado, semCamposDerivados } from '../domain/gravavel.ts';
 import { buildPurchase, type PurchaseDraft } from '../domain/installments.ts';
 import type {
   Account,
@@ -87,6 +87,15 @@ interface FinanceContextValue {
   /** Este navegador recusou gravar: o usuário precisa saber, e usar o backup. */
   storageBlocked: boolean;
   api: FinanceApi;
+  /**
+   * Lançamentos que chegaram com um campo de tela gravado por engano e foram
+   * consertados na carga — ver `domain/gravavel.ts`.
+   *
+   * Ficam aqui para a tela poder DIZER o que arrumou. A limpeza é silenciosa
+   * por natureza, e quem viu um lançamento no mês errado quer saber se havia
+   * outros; depois de limpos, não há mais como procurar.
+   */
+  corrigidos: Entry[];
   /** Sessão e sincronização. Desligadas quando o app roda só local. */
   cloud: CloudState;
   cloudApi: CloudApi;
@@ -106,6 +115,7 @@ export function FinanceProvider({
   const [data, dispatch] = useReducer(reducer, emptyData());
   const [loading, setLoading] = useState(true);
   const [storageBlocked, setStorageBlocked] = useState(false);
+  const [corrigidos, setCorrigidos] = useState<Entry[]>([]);
   const hydrated = useRef(false);
 
   useEffect(() => {
@@ -116,7 +126,27 @@ export function FinanceProvider({
       // vazia que exige configurar tudo antes do primeiro uso — mas só no app
       // sem nuvem. A regra e o porquê estão em `seeding.ts`.
       const semear = semearNaCarga(loaded, isCloudEnabled());
+      // Conta ANTES de o reducer limpar: é a única hora em que dá para saber
+      // quantos lançamentos estavam com o estrago.
+      const sujos = lancamentosComCampoDerivado(loaded.entries);
+      setCorrigidos(sujos);
       dispatch({ type: 'data/replace', data: semear ? initialData() : loaded });
+
+      /*
+       * A limpeza precisa VIAJAR, e não só valer aqui.
+       *
+       * O reducer tira o campo da cópia deste aparelho, mas o registro no
+       * servidor continua com ele: a sincronização compara `updatedAt`, e sem
+       * um carimbo novo nada é enviado — o outro aparelho seguiria recebendo
+       * a versão suja e limpando-a de novo, para sempre. Um carimbo novo em
+       * cada lançamento consertado resolve a correção de uma vez, nos dois.
+       */
+      if (!semear) {
+        const stamp = new Date().toISOString();
+        for (const entrada of sujos) {
+          dispatch({ type: 'entry/update', id: entrada.id, patch: {}, updatedAt: stamp });
+        }
+      }
       hydrated.current = true;
       setLoading(false);
     });
@@ -325,10 +355,11 @@ export function FinanceProvider({
       loading,
       storageBlocked,
       api: { ...api, isAccountInUse: (id) => accountInUse(data, id), mudarDaquiEmDiante },
+      corrigidos,
       cloud,
       cloudApi,
     }),
-    [data, loading, storageBlocked, api, cloud, cloudApi, mudarDaquiEmDiante],
+    [data, loading, storageBlocked, corrigidos, api, cloud, cloudApi, mudarDaquiEmDiante],
   );
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;

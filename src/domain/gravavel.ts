@@ -56,3 +56,14 @@ export function entriesGravaveis(entries: Entry[]): Entry[] {
 export function temCampoDerivado(entrada: Entry | DisplayEntry): boolean {
   return DERIVADOS.some((chave) => chave in entrada);
 }
+
+/**
+ * Quais lançamentos chegaram com o estrago — para o app poder CONTAR.
+ *
+ * A limpeza é silenciosa por natureza: ela conserta e segue. Mas quem viu um
+ * salário no mês errado quer saber se havia outros, e depois de limpos não há
+ * mais como procurar. Então a conta é feita antes, uma vez, na carga.
+ */
+export function lancamentosComCampoDerivado(entries: readonly Entry[]): Entry[] {
+  return entries.filter(temCampoDerivado);
+}

@@ -51,6 +51,7 @@ export const NOVIDADES: Novidade[] = [
       'Ao mudar a data de **um mês só** de uma conta recorrente, o lançamento ficava preso ao dia antigo: um salário gravado em 29 de dezembro aparecia em 8 de janeiro, com etiqueta de cartão numa conta corrente.',
       'A causa: uma entrada que cai num domingo é antecipada para a sexta, e essa data de antecipação — que é cálculo de tela — estava sendo gravada junto com o lançamento editado.',
       '**Os lançamentos já gravados assim se corrigem sozinhos** ao abrir esta versão, nos dois aparelhos. Não é preciso refazer nada.',
+      'E o app **diz quais encontrou**: se havia outros com o mesmo problema, um aviso no alto da tela lista nome e data de cada um. Se nenhum aviso aparecer, é porque não havia outros.',
     ],
   },
   {

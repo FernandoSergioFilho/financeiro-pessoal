@@ -22,6 +22,7 @@ import { InvestimentosPage } from './pages/InvestimentosPage.tsx';
 import { RecurringPage } from './pages/RecurringPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import type { Destino, DestinoAplicado } from './navegacao.ts';
+import { AvisoDeCorrecao } from './AvisoDeCorrecao.tsx';
 import { AvisoDeNovidades } from './Novidades.tsx';
 import { useTheme } from './theme.ts';
 
@@ -185,6 +186,10 @@ export function App() {
               </span>
             </div>
           )}
+          {/* O que o app achou e consertou sozinho na carga. Fica acima de
+              tudo porque é resposta a uma pergunta que a pessoa fez. */}
+          <AvisoDeCorrecao />
+
           {page.id === 'painel' && (
             <Dashboard
               periodo={periodo}

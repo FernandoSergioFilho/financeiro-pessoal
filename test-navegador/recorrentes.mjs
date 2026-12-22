@@ -23,8 +23,11 @@
  * cobra que o estrago não volte.
  */
 import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 
-const APP = 'file://' + new URL('../financeiro.html', import.meta.url).pathname;
+const ARQUIVO = new URL('../financeiro.html', import.meta.url).pathname;
+const APP = `file://${ARQUIVO}`;
 const falhas = [];
 const cobrar = (cond, msg) => { if (!cond) falhas.push(msg); };
 
@@ -267,6 +270,110 @@ for (const [largura, tema] of [[390, 'light'], [1280, 'dark']]) {
     `o salário continua preso à sexta ${diaDe(sexta)}, que era a data de caixa da projeção`);
 
   await ctx.close();
+}
+
+/* ============ O app conta o que achou e consertou sozinho ================ */
+/*
+ * "Preciso que tu verifiques se tem outros lançamentos iguais." Só o app vê a
+ * carteira, então é ele que conta — e conta antes de limpar, porque depois
+ * não há mais como procurar.
+ */
+{
+  const T2 = '2026-01-01T00:00:00.000Z';
+  const sujo = (id, nome, data, caixa) => ({
+    id, date: data, description: nome, amount: 100000, kind: 'income',
+    accountId: 'cc', toAccountId: null, categoryId: null, status: 'pending',
+    recurringId: 'r1', occurrenceDate: caixa, purchaseId: null,
+    installmentNumber: null, installmentTotal: null, createdAt: T2, updatedAt: T2,
+    // o estrago: data de tela gravada junto
+    caixa,
+  });
+  const carteira = JSON.stringify({
+    version: 2,
+    accounts: [{ id: 'cc', name: 'Thayna', kind: 'checking', openingBalance: 0, color: 'green', updatedAt: T2 }],
+    categories: [],
+    entries: [
+      sujo('a', 'Salário', '2026-12-29', '2027-01-08'),
+      sujo('b', 'Aluguel recebido', '2026-12-30', '2027-01-08'),
+      { ...sujo('c', 'Limpo', '2026-12-15', null), caixa: undefined },
+    ].map((e) => (e.caixa === undefined ? (({ caixa, ...resto }) => resto)(e) : e)),
+    recurring: [], purchases: [], tombstones: [],
+  });
+
+  /*
+   * Servido por HTTP, e não por `file://`: naquele protocolo o que a página
+   * grava em `localStorage` não sobrevive à recarga, e a parte final desta
+   * cobrança — que o aviso NÃO volta ao reabrir — passaria sem provar nada.
+   */
+  const srv = createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(readFileSync(ARQUIVO));
+  });
+  await new Promise((r) => srv.listen(4603, r));
+
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => falhas.push(`erro de página (aviso de correção): ${e}`));
+  // Semeia uma vez só: um `addInitScript` voltaria a plantar o estrago a cada
+  // navegação, e a recarga nunca veria a carteira já limpa.
+  await p.goto('http://localhost:4603/');
+  await p.evaluate(([d, chave]) => {
+    localStorage.setItem('financeiro-pessoal', d);
+    localStorage.setItem(chave, 'em-dia');
+  }, [carteira, 'financeiro-pessoal:novidades-vistas']);
+  // Recarga de verdade, e não só troca de hash: o app lê o armazenamento na
+  // carga, e uma navegação que só muda o `#` não recarrega nada.
+  await p.goto('http://localhost:4603/#/painel');
+  await p.reload();
+  await p.waitForTimeout(900);
+
+  const aviso = (await p.locator('.banner:has-text("Corrigi")').allTextContents()).join(' ').replace(/\s+/g, ' ');
+  cobrar(/Corrigi 2 lançamentos/.test(aviso),
+    `o app não contou os lançamentos consertados — "${aviso.slice(0, 120)}"`);
+  cobrar(/Salário/.test(aviso) && /Aluguel recebido/.test(aviso),
+    `o aviso não diz QUAIS foram — "${aviso.slice(0, 160)}"`);
+  cobrar(!/Limpo/.test(aviso), `o aviso acusou um lançamento que estava correto — "${aviso}"`);
+
+  // E o conserto valeu de verdade: nada ficou com o campo de tela gravado.
+  const depoisDaLimpeza = await p.evaluate(() =>
+    (JSON.parse(localStorage.getItem('financeiro-pessoal') || '{}').entries ?? [])
+      .map((e) => ({ id: e.id, sujo: 'caixa' in e || 'foraDoCaixa' in e, updatedAt: e.updatedAt })));
+  cobrar(depoisDaLimpeza.filter((e) => e.sujo).length === 0,
+    `${depoisDaLimpeza.filter((e) => e.sujo).length} lançamentos continuam com o campo de tela gravado`);
+
+  /* O carimbo dos consertados precisa ser novo, senão a correção fica só
+     neste aparelho: a sincronização compara `updatedAt`, e sem carimbo novo
+     o outro aparelho continuaria recebendo a versão suja do servidor. */
+  const velho = '2026-01-01T00:00:00.000Z';
+  for (const id of ['a', 'b']) {
+    const achado = depoisDaLimpeza.find((e) => e.id === id);
+    cobrar(achado !== undefined && achado.updatedAt !== velho,
+      `o lançamento ${id} foi consertado sem carimbo novo — a correção não chega ao outro aparelho`);
+  }
+  cobrar(depoisDaLimpeza.find((e) => e.id === 'c')?.updatedAt === velho,
+    'o lançamento que já estava correto ganhou carimbo novo à toa');
+
+  // Fechado o aviso, ele não volta a cada abertura. O clique só acontece se o
+  // aviso existir: num seletor ausente ele ficaria trinta segundos esperando e
+  // derrubaria a sonda com um rastro de pilha, que acusa sem dizer o que houve.
+  const fechar = p.locator('.banner:has-text("Corrigi") button:has-text("Entendi")');
+  if ((await fechar.count()) === 0) {
+    falhas.push('não há como fechar o aviso de correção');
+  } else {
+    await fechar.click();
+    await p.waitForTimeout(300);
+    cobrar((await p.locator('.banner:has-text("Corrigi")').count()) === 0, 'o aviso não fecha');
+    /* Recarregar não traz o aviso de volta — e isso prova mais do que
+       parece: prova que a carteira LIMPA foi gravada. Se a limpeza vivesse
+       só na memória, a carga seguinte acharia o estrago de novo. */
+    await p.reload();
+    await p.waitForTimeout(900);
+    cobrar((await p.locator('.banner:has-text("Corrigi")').count()) === 0,
+      'o aviso voltou ao recarregar — a carteira limpa não chegou a ser gravada');
+  }
+
+  await ctx.close();
+  srv.close();
 }
 
 await b.close();
