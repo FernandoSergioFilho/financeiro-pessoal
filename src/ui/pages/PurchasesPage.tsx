@@ -213,8 +213,8 @@ export function PurchasesPage({ onNew, irPara }: { onNew: () => void; irPara: Ir
           </span>
         </div>
 
-        <Card title="Parcelas nos próximos meses" dataTour="parceladas">
-          <div className="bars">
+        <Card title="Parcelas nos próximos meses">
+          <div className="bars" data-tour="parceladas">
             {upcoming.map((item) => (
               <div className="bar-row" key={item.key}>
                 <span className="bar-label">

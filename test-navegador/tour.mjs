@@ -31,10 +31,16 @@ await new Promise((pronto) => servidor.listen(PORTA, pronto));
 
 const navegador = await chromium.launch();
 
+/*
+ * `teto` é quanto da tela um passo pode acender. Ele muda com o tamanho da
+ * tela porque a física muda: um gráfico que come 14% de um notebook come 35%
+ * de um celular sem ter crescido um pixel. Um teto único ou deixaria passar
+ * o erro no notebook ou reprovaria o acerto no celular.
+ */
 const TELAS = [
-  { nome: 'notebook', viewport: { width: 1280, height: 860 } },
-  { nome: 'tablet', viewport: { width: 820, height: 1180 } },
-  { nome: 'celular', viewport: { width: 390, height: 844 } },
+  { nome: 'notebook', viewport: { width: 1280, height: 860 }, teto: 34 },
+  { nome: 'tablet', viewport: { width: 820, height: 1180 }, teto: 34 },
+  { nome: 'celular', viewport: { width: 390, height: 844 }, teto: 55 },
   /*
    * Celular deitado, ou uma janela de notebook espremida. É a tela mais
    * cruel para o balão: larga demais para virar folha ancorada embaixo, e
@@ -42,7 +48,7 @@ const TELAS = [
    * exercita o grampo que mantém o balão dentro da tela — sem ela, tirar o
    * grampo não quebrava nada, e um guarda que não pode falhar não guarda.
    */
-  { nome: 'tela baixa', viewport: { width: 844, height: 390 } },
+  { nome: 'tela baixa', viewport: { width: 844, height: 390 }, teto: 55 },
 ];
 
 for (const tela of TELAS) {
@@ -116,6 +122,9 @@ for (const tela of TELAS) {
         pePos: `${Math.round(pe.top)}–${Math.round(pe.bottom)} de ${window.innerHeight}`,
         temAlvo: Boolean(h),
         alvoVisivel: hr ? hr.bottom > 0 && hr.top < window.innerHeight : false,
+        // Quanto da tela o holofote come. Apontar o cartão inteiro iluminava
+        // meia tela e não apontava nada; ver o comentário do `checar` abaixo.
+        fatia: hr ? Math.round((hr.width * hr.height) / (window.innerWidth * window.innerHeight) * 100) : 0,
         alvoPos: hr ? `${Math.round(hr.top)}–${Math.round(hr.bottom)} de ${window.innerHeight}` : '-',
       };
     });
@@ -132,6 +141,20 @@ for (const tela of TELAS) {
       checar(
         estado.alvoVisivel,
         `[${tela.nome}] passo ${passo} (${estado.id}): holofote fora da parte visível — ${estado.alvoPos}`,
+      );
+      /*
+       * O alvo tem de ser um CAMPO, não um pedaço de tela.
+       *
+       * A primeira versão marcava cartões inteiros, e dois passos acendiam um
+       * terço da tela cada um: o holofote deixava de apontar e virava só uma
+       * área mais clara. Pior, dois deles marcavam só o RÓTULO do número
+       * ("Dinheiro disponível") e não o número — a pessoa lia sobre um valor
+       * que estava apagado ao lado. Daí o teto de cada tela. No notebook o
+       * maior passo come 23%.
+       */
+      checar(
+        estado.fatia <= tela.teto,
+        `[${tela.nome}] passo ${passo} (${estado.id}): o holofote cobre ${estado.fatia}% da tela (teto ${tela.teto}%) — aponte o campo, não o cartão`,
       );
     } else {
       semAlvo.push(estado.id);

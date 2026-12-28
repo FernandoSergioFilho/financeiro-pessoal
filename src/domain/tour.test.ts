@@ -80,10 +80,23 @@ describe('todo alvo existe no aplicativo', () => {
     .map(([, texto]) => texto as string)
     .join('\n');
 
+  /*
+   * As três formas de marcar que o código usa:
+   *   data-tour="x"              — direto no elemento
+   *   dataTour="x"               — propriedade que `Card` e `EntryRow` repassam
+   *   dataTour={cond ? 'x' : …}  — marca condicional, como "só a primeira linha"
+   */
+  const marcasNoCodigo = (): Set<string> => {
+    const achadas = new Set<string>();
+    for (const m of fontes.matchAll(/(?:data-tour|dataTour)="([a-z-]+)"/g)) achadas.add(m[1]!);
+    for (const m of fontes.matchAll(/(?:data-tour|dataTour)=\{([^}]*)\}/g)) {
+      for (const texto of m[1]!.matchAll(/'([a-z-]+)'/g)) achadas.add(texto[1]!);
+    }
+    return achadas;
+  };
+
   it.each(alvosDoTour())('a marca "%s" existe em algum componente', (alvo) => {
-    // As duas formas de marcar: o atributo direto no elemento, e a propriedade
-    // `dataTour` que o `Card` repassa.
-    const achou = fontes.includes(`data-tour="${alvo}"`) || fontes.includes(`dataTour="${alvo}"`);
+    const achou = marcasNoCodigo().has(alvo);
     expect({ alvo, achou }).toEqual({ alvo, achou: true });
   });
 
@@ -92,12 +105,8 @@ describe('todo alvo existe no aplicativo', () => {
      * O outro lado: marca órfã é peso morto que confunde quem lê o componente
      * e acha que aquilo está sendo apontado por alguma coisa.
      */
-    const noCodigo = new Set([
-      ...[...fontes.matchAll(/data-tour="([a-z-]+)"/g)].map((m) => m[1]!),
-      ...[...fontes.matchAll(/dataTour="([a-z-]+)"/g)].map((m) => m[1]!),
-    ]);
     const nosPassos = new Set(alvosDoTour());
-    const orfas = [...noCodigo].filter((marca) => !nosPassos.has(marca));
+    const orfas = [...marcasNoCodigo()].filter((marca) => !nosPassos.has(marca));
     expect(orfas).toEqual([]);
   });
 });

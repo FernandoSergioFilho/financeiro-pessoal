@@ -90,8 +90,8 @@ export function InvestimentosPage({ irPara }: { irPara: IrPara }) {
         </div>
       </div>
 
-      <Card title="Suas contas" dataTour="investimentos">
-        <div className="lista-investimentos">
+      <Card title="Suas contas">
+        <div className="lista-investimentos" data-tour="investimentos">
           {geral.contas.map((r) => (
             <div key={r.conta.id} className="investimento">
               <div className="row wrap" style={{ gap: 8, alignItems: 'baseline' }}>

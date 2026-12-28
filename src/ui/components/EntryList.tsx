@@ -31,10 +31,13 @@ export function EntryRow({
   onOpen,
   showDate = true,
   selecao,
+  dataTour,
 }: {
   entry: DisplayEntry;
   onOpen: (entry: DisplayEntry) => void;
   showDate?: boolean;
+  /** Marca do tour assistido, posta só na primeira linha — ver `domain/tour.ts`. */
+  dataTour?: string;
   /**
    * Quando presente, a lista está em modo de seleção: a linha marca em vez de
    * abrir. É um modo, e não uma caixa a mais na linha, porque a linha já tem a
@@ -134,6 +137,7 @@ export function EntryRow({
         className={showDate ? 'entry' : 'entry no-date'}
         role="button"
         tabIndex={0}
+        data-tour={dataTour}
         style={arrasto === 0 ? undefined : { transform: `translateX(${arrasto}px)`, transition: 'none' }}
         onTouchStart={selecionando ? undefined : aoTocar}
         onTouchMove={selecionando ? undefined : aoMover}
@@ -297,8 +301,8 @@ export function EntryList({
   }
 
   return (
-    <div className="entries" data-tour="lista">
-      {[...days.entries()].map(([date, list]) => {
+    <div className="entries">
+      {[...days.entries()].map(([date, list], posicao) => {
         const net = list.reduce(
           (sum, entry) =>
             entry.kind === 'income' ? sum + entry.amount : entry.kind === 'expense' ? sum - entry.amount : sum,
@@ -310,8 +314,17 @@ export function EntryList({
               <span>{formatDate(date)}</span>
               <span className={`total num ${net < 0 ? '' : 'good'}`}>{formatSigned(net)}</span>
             </div>
-            {list.map((entry) => (
-              <EntryRow key={entry.id} entry={entry} onOpen={onOpen} showDate={false} selecao={daLinha(entry)} />
+            {list.map((entry, linha) => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                onOpen={onOpen}
+                showDate={false}
+                selecao={daLinha(entry)}
+                /* Só a primeira linha do primeiro dia leva a marca do tour:
+                   destacar a lista inteira cobria a tela e não apontava nada. */
+                dataTour={posicao === 0 && linha === 0 ? 'lista' : undefined}
+              />
             ))}
           </Fragment>
         );

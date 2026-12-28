@@ -844,7 +844,6 @@ export function SettingsPage({
       <ChaveDeIA />
 
       <Card
-        dataTour="contas"
         title="Contas"
         action={
           <button type="button" className="btn primary sm" onClick={() => setAccountDialog({})}>
@@ -853,7 +852,7 @@ export function SettingsPage({
         }
         tight
       >
-        <div className="table-wrap">
+        <div className="table-wrap" data-tour="contas">
           <table className="table">
             <thead>
               <tr>
@@ -1036,13 +1035,14 @@ export function SettingsPage({
         </button>
       </Card>
 
-      <Card title="Seus dados" dataTour="seus-dados">
+      <Card title="Seus dados">
           <p className="muted" style={{ fontSize: '0.86rem', marginBottom: 12 }}>
             {cloud.status === 'ready'
               ? 'Seus lançamentos ficam neste aparelho e também na sua carteira na nuvem. O backup continua valendo para guardar uma cópia fora dos dois.'
               : 'Tudo fica salvo neste navegador, sem servidor. Faça backup antes de limpar o histórico ou trocar de computador.'}
           </p>
-          <div className="row wrap">
+          {/* Os botões, e não o cartão inteiro: o tour aponta o que se clica. */}
+          <div className="row wrap" data-tour="seus-dados">
             <button
               type="button"
               className="btn"

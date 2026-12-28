@@ -74,6 +74,10 @@ export function ReservaDeEmergencia() {
 
   return (
     <Card title="Reserva de emergência">
+      {/* O miolo é o que o tour assistido aponta: a frase, a barra e os três
+          números. Apontar o cartão inteiro destacava meia tela e não dizia
+          nada — ver `domain/tour.ts`. */}
+      <div className="reserva-miolo" data-tour="reserva">
       <p className={`reserva-frase ${TOM[reserva.situacao]}`}>{frase(reserva)}</p>
 
       {reserva.situacao !== 'sem-base' && (
@@ -115,6 +119,7 @@ export function ReservaDeEmergencia() {
           )}
         </>
       )}
+      </div>
 
       {conselho && <p className="reserva-conselho">{conselho}</p>}
 

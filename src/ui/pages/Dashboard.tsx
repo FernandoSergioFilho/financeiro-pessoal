@@ -439,8 +439,8 @@ export function Dashboard({
       <div className="grid cols-4 keep">
         {/* O rodapé não é enfeite: sem ele, quem tem R$ 26 mil no Tesouro acha
             que o app perdeu dinheiro quando o número encolheu. */}
-        <div className="card stat">
-          <span className="stat-label" data-tour="disponivel">Dinheiro disponível</span>
+        <div className="card stat" data-tour="disponivel">
+          <span className="stat-label">Dinheiro disponível</span>
           <span className={`stat-value num ${balanceNow < 0 ? 'bad' : ''}`}>{formatMoney(balanceNow)}</span>
           <span className="stat-hint">
             Nas contas e na carteira
@@ -484,9 +484,10 @@ export function Dashboard({
         <button
           type="button"
           className="card stat clicavel"
+          data-tour="ainda-vai-sair"
           onClick={() => irPara({ pagina: 'lancamentos', recorte: 'pending' })}
         >
-          <span className="stat-label" data-tour="ainda-vai-sair">Ainda vai sair</span>
+          <span className="stat-label">Ainda vai sair</span>
           <span className="stat-value num">{formatMoney(orcamento.comprometido)}</span>
           <span className="stat-hint">
             {orcamento.comprometido === 0
@@ -635,11 +636,7 @@ export function Dashboard({
 
       {/* Antes do saldo por conta de propósito: a reserva é a pergunta que vem
           antes de "quanto tenho onde" — e é a que faltava. */}
-      {mostra('numeros') && (
-        <div data-tour="reserva">
-          <ReservaDeEmergencia />
-        </div>
-      )}
+      {mostra('numeros') && <ReservaDeEmergencia />}
 
       {mostra('numeros') && (
       <Card title="Saldo por conta" dataTour="saldo-por-conta">

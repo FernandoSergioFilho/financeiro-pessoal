@@ -248,14 +248,15 @@ export function Tour({
   // O balão fica abaixo do alvo quando cabe, acima quando não cabe, e no
   // centro quando não há alvo. Medido depois de desenhado, porque a altura
   // depende do texto.
-  const [posicao, setPosicao] = useState<{ top: number; left: number } | null>(null);
+  const [posicao, setPosicao] = useState<{ top: number; left: number; lado: 'acima' | 'abaixo' } | null>(null);
   useLayoutEffect(() => {
     const caixa = balao.current;
     if (!caixa || !area || folha) return setPosicao(null);
     const { width: lb, height: hb } = caixa.getBoundingClientRect();
     const abaixo = area.top + area.height + 10;
     const acima = area.top - hb - 10;
-    const preferido = abaixo + hb + MARGEM < window.innerHeight ? abaixo
+    const cabeAbaixo = abaixo + hb + MARGEM < window.innerHeight;
+    const preferido = cabeAbaixo ? abaixo
       : acima > MARGEM ? acima
         : window.innerHeight - hb - MARGEM;
     /*
@@ -269,7 +270,13 @@ export function Tour({
       Math.max(MARGEM, area.left + area.width / 2 - lb / 2),
       window.innerWidth - lb - MARGEM,
     );
-    setPosicao({ top, left });
+    /*
+     * De que lado o balão ficou, para o bico apontar de volta. Só vale quando
+     * ele de fato encostou no alvo: se o grampo o empurrou para outro lugar,
+     * um bico apontaria para o nada, o que é pior que bico nenhum.
+     */
+    const encostou = Math.abs(top - preferido) < 1;
+    setPosicao({ top, left, lado: encostou && cabeAbaixo ? 'acima' : 'abaixo' });
   }, [area, indice, folha]);
 
   const { atual, total } = posicaoNoCapitulo(indice);
@@ -291,6 +298,20 @@ export function Tour({
         style={!folha && area && posicao ? { top: posicao.top, left: posicao.left } : undefined}
         data-tour-balao={passo.id}
       >
+        {!folha && area && posicao && (
+          <span
+            className={`tour-bico ${posicao.lado}`}
+            style={{
+              // Centrado no alvo, mas nunca escapando das pontas do balão.
+              left: Math.min(
+                Math.max(14, area.left + area.width / 2 - posicao.left - 7),
+                (balao.current?.offsetWidth ?? 300) - 28,
+              ),
+            }}
+            aria-hidden="true"
+          />
+        )}
+
         <div className="tour-cabeca">
           <span className="tour-capitulo">
             {passo.capitulo} · {atual}/{total}

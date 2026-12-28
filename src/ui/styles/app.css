@@ -1572,17 +1572,50 @@ textarea.input { resize: vertical; min-height: 64px; }
    dinheiro dela, não uma fase de jogo. */
 .tour { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
 
+/* O holofote tem de ILUMINAR, e não só recortar.
+   Num tema escuro, escurecer o resto quase não se nota: a primeira versão
+   punha 62% de preto por cima e a tela continuava parecendo a mesma, com um
+   fiozinho de contorno que passava despercebido. O que resolve é a soma de
+   três coisas: escurecer MUITO o resto, clarear de leve o que está dentro do
+   recorte, e um anel grosso que pulsa — movimento é o que o olho acha
+   primeiro. */
 .tour-holofote {
   position: fixed;
-  border-radius: 12px;
-  box-shadow: 0 0 0 9999px rgba(8, 10, 18, 0.72);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 0 0 9999px rgba(4, 6, 12, 0.86),
+    0 0 0 3px var(--accent),
+    0 0 0 9px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 0 44px 6px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+  animation: tour-pulso 2s ease-in-out infinite;
   pointer-events: none;
 }
+
+@keyframes tour-pulso {
+  0%, 100% {
+    box-shadow:
+      0 0 0 9999px rgba(4, 6, 12, 0.86),
+      0 0 0 3px var(--accent),
+      0 0 0 9px color-mix(in srgb, var(--accent) 28%, transparent),
+      0 0 44px 6px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9999px rgba(4, 6, 12, 0.86),
+      0 0 0 3px var(--accent),
+      0 0 0 14px color-mix(in srgb, var(--accent) 14%, transparent),
+      0 0 60px 10px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
+/* Quem pediu menos animação não leva pulso nenhum — só o anel parado. */
+@media (prefers-reduced-motion: reduce) {
+  .tour-holofote { animation: none; }
+}
 /* Passo sem alvo (conceito, não botão): o escuro cobre tudo por igual. */
-.tour-escuro { position: fixed; inset: 0; background: rgba(8, 10, 18, 0.72); pointer-events: none; }
+.tour-escuro { position: fixed; inset: 0; background: rgba(4, 6, 12, 0.86); pointer-events: none; }
 
 .tour-balao {
   position: fixed;
@@ -1641,3 +1674,20 @@ textarea.input { resize: vertical; min-height: 64px; }
   }
   .tour-balao.centro { top: auto; left: 12px; transform: none; }
 }
+
+/* O bico: um triângulo apontando do balão para o alvo. Sem ele, com dois
+   cartões perto um do outro, não dá para saber de qual o texto está falando. */
+.tour-bico {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  border-left: 1px solid var(--border-strong);
+  border-top: 1px solid var(--border-strong);
+  transform: rotate(45deg);
+}
+.tour-bico.acima { top: -8px; }
+.tour-bico.abaixo { bottom: -8px; transform: rotate(225deg); }
+/* Na folha do celular o balão não persegue o alvo, então não há para onde
+   apontar: o bico só confundiria. */
+.tour-balao.folha .tour-bico, .tour-balao.centro .tour-bico { display: none; }
