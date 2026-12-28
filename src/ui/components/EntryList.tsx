@@ -6,6 +6,7 @@ import { formatDate, formatDayMonth, today } from '../../domain/date.ts';
 import { quandoSai } from '../../domain/faturas.ts';
 import { formatMoney, formatSigned } from '../../domain/money.ts';
 import type { DisplayEntry, ProjectedEntry } from '../../domain/types.ts';
+import { explicarDeslocamento } from '../../domain/deslocamento.ts';
 import { useLookups } from '../../state/selectors.ts';
 import { useFinance } from '../../state/store.tsx';
 import { deslocamentoVisual, direcaoDoGesto, passouDoLimiar } from '../gestos.ts';
@@ -43,8 +44,11 @@ export function EntryRow({
   selecao?: { marcada: boolean; onAlternar: () => void };
 }) {
   const { api } = useFinance();
-  const { accountName, categoryById } = useLookups();
+  const { accountName, accountById, categoryById } = useLookups();
   const category = categoryById(entry.categoryId);
+  // Por que a linha não está no dia que tem escrito nela: fatura do cartão ou
+  // banco fechado. Calculado aqui porque depende da conta — ver `gravavel.ts`.
+  const deslocamento = explicarDeslocamento(accountById(entry.accountId), entry);
   const pending = entry.status === 'pending';
   // Pela data de caixa: uma compra no cartão só atrasa quando a fatura vence,
   // e não no dia seguinte ao da compra.
@@ -187,14 +191,13 @@ export function EntryRow({
           {entry.kind === 'transfer' && ` → ${accountName(entry.toAccountId)}`}
         </span>
         {/* Sem isto a lista de outubro mostraria uma compra de 01/09 sem
-            explicação nenhuma. A data grande é a do dinheiro saindo; esta
-            diz de quando é a compra. */}
-        {entry.caixa && entry.caixa !== entry.date && (
-          <span
-            className="tag compra"
-            title={`Comprado em ${formatDate(entry.date)}, entra na fatura que vence em ${formatDate(entry.caixa!)}`}
-          >
-            💳 {formatDayMonth(entry.date)}
+            explicação nenhuma. A data grande é a do dinheiro saindo; esta diz
+            de que dia é o lançamento — e, ao parar em cima, por que ele não
+            está lá. São dois motivos possíveis (fatura e dia não útil) e a
+            etiqueta antiga chamava os dois de fatura. */}
+        {deslocamento && (
+          <span className={`tag ${deslocamento.tipo === 'fatura' ? 'compra' : 'diautil'}`} title={deslocamento.titulo}>
+            {deslocamento.emoji} {formatDayMonth(entry.date)}
           </span>
         )}
         {entry.installmentNumber && (

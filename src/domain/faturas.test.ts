@@ -99,8 +99,9 @@ describe('faturaAberta', () => {
     expect(faturaDaCompra(cartaoDoDia1, '2026-09-01')).toMatchObject({
       comecaEm: '2026-09-01',
       fecha: '2026-10-01',
-      // 10/10/2026 é um sábado: o pagamento sai na segunda.
-      vence: '2026-10-12',
+      // 10/10/2026 é sábado e a segunda, dia 12, é Nossa Senhora Aparecida:
+      // o pagamento só sai na terça.
+      vence: '2026-10-13',
     });
     // E a véspera, dia 31/08, ainda é da fatura que fecha em 01/09.
     expect(faturaDaCompra(cartaoDoDia1, '2026-08-31')).toMatchObject({
@@ -227,9 +228,20 @@ describe('vencimento em fim de semana', () => {
    * dinheiro sai. A fatura que vence num sábado é paga na segunda.
    */
   it('a fatura que vence no sábado sai na segunda', () => {
-    // 10/10/2026 é sábado.
+    // 07/11/2026 é sábado, e a segunda seguinte é dia comum.
+    const fatura = faturaDaCompra(cartao({ closingDay: 1, dueDay: 7 }), '2026-10-15')!;
+    expect(fatura.vence).toBe('2026-11-09');
+  });
+
+  it('o feriado empurra junto com o fim de semana', () => {
+    /*
+     * 10/10/2026 é sábado e a segunda, dia 12, é Nossa Senhora Aparecida. A
+     * fatura só é paga na terça. Este caso chegou sozinho: era um dos cinco
+     * testes que quebraram quando os feriados entraram, todos dizendo que o
+     * dinheiro saía num dia em que o banco não abre.
+     */
     const fatura = faturaDaCompra(cartao({ closingDay: 1, dueDay: 10 }), '2026-09-15')!;
-    expect(fatura.vence).toBe('2026-10-12');
+    expect(fatura.vence).toBe('2026-10-13');
   });
 
   it('o vencimento em dia útil fica onde está', () => {

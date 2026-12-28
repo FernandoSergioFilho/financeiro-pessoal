@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { contaEhReserva, saldoDaReserva } from '../domain/caixa.ts';
 import { comDataDeCaixa, dataDeCaixa, quandoSai } from '../domain/faturas.ts';
 import { monthEnd, monthStart } from '../domain/date.ts';
 import { intervaloDoPeriodo } from '../domain/period.ts';
@@ -52,7 +53,9 @@ describe('dataDeCaixa', () => {
     // Fecha dia 1º: a compra de 01/09 abre a fatura que fecha em 01/10 e
     // vence em 10/10.
     // 10/10/2026 é sábado, então o pagamento sai na segunda, dia 12.
-    expect(dataDeCaixa(cartao, { date: '2026-09-01', kind: 'expense' })).toBe('2026-10-12');
+    // Vence dia 10, um sábado; a segunda é Nossa Senhora Aparecida, então a
+    // fatura só é paga na terça, dia 13.
+    expect(dataDeCaixa(cartao, { date: '2026-09-01', kind: 'expense' })).toBe('2026-10-13');
     // A véspera ainda é da fatura que fecha em 01/09 e vence em 10/09.
     expect(dataDeCaixa(cartao, { date: '2026-08-31', kind: 'expense' })).toBe('2026-09-10');
   });
@@ -110,7 +113,7 @@ describe('o período do cartão', () => {
    * fora — foi por isso que a busca precisou de folga nos dois lados.
    */
   it('a busca alcança a compra feita fora da janela que a recebe', () => {
-    const soUmDia = entriesInRange(data, '2026-10-12', '2026-10-12');
+    const soUmDia = entriesInRange(data, '2026-10-13', '2026-10-13');
     expect(soUmDia.map((e) => e.id)).toEqual(['a']);
   });
 
@@ -147,12 +150,51 @@ describe('comDataDeCaixa', () => {
     const doCartao = gasto('a', '2026-09-01', 10000);
     const doDebito = gasto('c', '2026-09-05', 40000, conta.id);
     const [cartaoCom, debitoCom] = comDataDeCaixa([cartao, conta], [doCartao, doDebito]);
-    expect(cartaoCom!.caixa).toBe('2026-10-12');
+    expect(cartaoCom!.caixa).toBe('2026-10-13');
     expect(debitoCom).toBe(doDebito);
   });
 
   it('quandoSai cai na data quando não há deslocamento', () => {
     expect(quandoSai({ date: '2026-09-05' })).toBe('2026-09-05');
     expect(quandoSai({ date: '2026-09-01', caixa: '2026-10-12' })).toBe('2026-10-12');
+  });
+});
+
+describe('contaEhReserva e saldoDaReserva', () => {
+  const T = '2026-01-01T00:00:00.000Z';
+  const conta = (over: Partial<Account> = {}): Account => ({
+    id: 'x', name: 'c', kind: 'checking', openingBalance: 0, color: 'green', updatedAt: T, ...over,
+  });
+
+  it('sem marcação, vale a natureza da conta', () => {
+    expect(contaEhReserva(conta({ kind: 'checking' }))).toBe(true);
+    expect(contaEhReserva(conta({ kind: 'savings' }))).toBe(true);
+    expect(contaEhReserva(conta({ kind: 'cash' }))).toBe(true);
+    expect(contaEhReserva(conta({ kind: 'investment' }))).toBe(false);
+    expect(contaEhReserva(conta({ kind: 'credit_card' }))).toBe(false);
+  });
+
+  it('a marcação manda, nos dois sentidos', () => {
+    // O caso comum de quem já se organizou: a reserva está no Tesouro Selic.
+    expect(contaEhReserva(conta({ kind: 'investment', reserva: true }))).toBe(true);
+    expect(contaEhReserva(conta({ kind: 'checking', reserva: false }))).toBe(false);
+  });
+
+  it('soma só as contas da reserva', () => {
+    const contas = [
+      conta({ id: 'cc', kind: 'checking', openingBalance: 200000 }),
+      conta({ id: 'inv', kind: 'investment', openingBalance: 3000000, reserva: true }),
+      conta({ id: 'outro', kind: 'investment', openingBalance: 5000000 }),
+    ];
+    // Corrente + o investimento marcado; o outro investimento fica de fora.
+    expect(saldoDaReserva(contas, [])).toBe(3200000);
+  });
+
+  it('conta arquivada não conta', () => {
+    const contas = [
+      conta({ id: 'cc', kind: 'checking', openingBalance: 200000 }),
+      conta({ id: 'velha', kind: 'savings', openingBalance: 900000, archived: true }),
+    ];
+    expect(saldoDaReserva(contas, [])).toBe(200000);
   });
 });

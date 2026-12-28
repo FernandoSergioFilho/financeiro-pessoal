@@ -708,7 +708,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
    linha do lançamento não mostra data nenhuma (quem a mostra é o cabeçalho do
    dia, que aqui é o do vencimento), então sem ela não haveria como saber que a
    compra é de outro mês. Quem cede primeiro continua sendo o nome da conta. */
-.entry-meta .tag.compra { flex: 0 1 auto; overflow: hidden; min-width: 0; }
+/* As duas etiquetas que explicam por que a linha não está no dia escrito
+   nela: .compra é a fatura do cartão, .diautil é o banco fechado (fim de
+   semana ou feriado). Mesmo comportamento de encolher. */
+.entry-meta .tag.compra,
+.entry-meta .tag.diautil { flex: 0 1 auto; overflow: hidden; min-width: 0; }
 .entry-amount { grid-area: amount; font-weight: 620; text-align: right; white-space: nowrap; }
 .entry-amount.projected { opacity: 0.75; }
 /* No celular não existe passar o mouse: se as ações só aparecessem no hover, o
@@ -1510,3 +1514,52 @@ textarea.input { resize: vertical; min-height: 64px; }
 .banner.leitura { align-items: flex-start; }
 .banner.leitura > span:last-child { flex: 1 1 auto; min-width: 0; }
 .banner.leitura .alcance .btn { padding: 10px 12px; }
+
+/* ------------------------------------------------ reserva de emergência */
+/* O cartão responde "quantos meses eu sobrevivo sem renda". A barra é o
+   progresso até o alvo; a cor vem da situação, e não do tema, porque aqui a
+   cor é informação: vermelho é menos de um mês guardado. */
+.reserva-frase { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.4; }
+.reserva-frase.ruim { color: var(--bad); }
+.reserva-frase.atencao { color: var(--bad); }
+.reserva-frase.bom { color: var(--good); }
+
+.reserva-barra {
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+/* O trilho é mais escuro que o cartão para a barra existir mesmo vazia; o
+   preenchimento nunca usa a cor do texto, senão a 90% ele some no trilho. */
+.reserva-barra { background: var(--surface-3); }
+.reserva-barra .preenchido { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.reserva-barra .preenchido.ruim { background: var(--bad); }
+.reserva-barra .preenchido.atencao { background: var(--bad); }
+.reserva-barra .preenchido.bom { background: var(--good); }
+
+/* Três números lado a lado no notebook, empilhados no celular: abaixo de
+   22rem eles ficariam com menos de 7rem cada e o valor quebraria no meio. */
+.reserva-numeros {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin-bottom: 10px;
+}
+.reserva-numeros > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reserva-numeros strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+
+.reserva-conselho {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-3);
+  line-height: 1.45;
+}
+.reserva-nota { font-size: 0.85rem; line-height: 1.45; margin-top: 10px; }
+
+/* A caixa de marcar do formulário de conta: o rótulo é longo e precisa
+   quebrar sem arrastar a caixinha junto. */
+.caixa-de-marcar { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; line-height: 1.4; }
+.caixa-de-marcar input { margin-top: 3px; flex: 0 0 auto; }

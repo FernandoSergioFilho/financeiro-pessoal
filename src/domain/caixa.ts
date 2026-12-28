@@ -36,6 +36,20 @@ export function ehContaDeCaixa(conta: Account): boolean {
 }
 
 /**
+ * Esta conta entra na reserva de emergência?
+ *
+ * Sem marcação explícita vale a natureza da conta: as de caixa entram, as de
+ * investimento e cartão não. Com marcação, vale a marcação — tanto para somar
+ * o Tesouro Selic onde a reserva de verdade está guardada quanto para tirar a
+ * conta corrente de quem só quer contar o que está separado. O porquê e o
+ * cálculo que usa isto estão em `reserva.ts`; a pergunta mora aqui, junto das
+ * outras sobre a natureza de uma conta.
+ */
+export function contaEhReserva(conta: Account): boolean {
+  return conta.reserva ?? ehContaDeCaixa(conta);
+}
+
+/**
  * O que as faturas de cartão já tiraram do caixa até a data de corte.
  *
  * **Isto existe porque faltava, e a falta aparecia na tela.** Uma compra no
@@ -86,6 +100,33 @@ export function saldoDisponivel(
     .filter((conta) => !conta.archived && ehContaDeCaixa(conta))
     .reduce((soma, conta) => soma + accountBalance(conta, entradas, options), 0);
   return emConta + faturasQueJaSairam(contas, entradas, options);
+}
+
+/**
+ * Quanto existe nas contas que formam a reserva de emergência.
+ *
+ * Quase igual a `saldoDisponivel`, com duas diferenças que importam:
+ *
+ * 1. O conjunto de contas é o marcado como reserva, e não o de caixa — quem
+ *    guarda a reserva num Tesouro Selic conta aquela conta (ver `reserva.ts`).
+ * 2. **O desconto das faturas já pagas só entra se houver conta de caixa no
+ *    conjunto.** Esse desconto corrige o fato de a compra no cartão pertencer
+ *    à conta do cartão e nunca ter sido tirada da corrente. Ele é um acerto
+ *    do caixa; aplicá-lo a uma reserva composta só de investimento subtrairia
+ *    de um lugar de onde a fatura nunca saiu.
+ */
+export function saldoDaReserva(
+  contas: readonly Account[],
+  entradas: readonly DisplayEntry[],
+  options: BalanceOptions = {},
+): number {
+  const daReserva = contas.filter((conta) => !conta.archived && contaEhReserva(conta));
+  const guardado = daReserva.reduce(
+    (soma, conta) => soma + accountBalance(conta, entradas, options),
+    0,
+  );
+  const temCaixa = daReserva.some(ehContaDeCaixa);
+  return guardado + (temCaixa ? faturasQueJaSairam(contas, entradas, options) : 0);
 }
 
 /** O que está guardado e não é caixa do dia a dia. */

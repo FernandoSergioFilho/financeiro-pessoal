@@ -44,6 +44,27 @@ export interface Novidade {
  */
 export const NOVIDADES: Novidade[] = [
   {
+    id: '2026-12-28-reserva-de-emergencia',
+    data: '2026-12-28',
+    titulo: 'Reserva de emergência no Painel',
+    itens: [
+      'Um cartão novo responde **quantos meses você sobrevive sem renda** — o primeiro número que um planejador pergunta, e que o app tinha como calcular desde sempre.',
+      'O alvo muda conforme a sua renda: **3 meses** para servidor, **6** para carteira assinada, **12** para autônomo.',
+      'Em Ajustes, cada conta agora pode ser marcada como **parte da reserva**. Marque onde você guarda o dinheiro de imprevisto, mesmo sendo um investimento de resgate imediato — sem isso o app contaria só a conta corrente.',
+      'Ele também projeta: *"no ritmo do que você tem sobrado, a reserva fecha em 7 meses"*.',
+    ],
+  },
+  {
+    id: '2026-12-28-feriados',
+    data: '2026-12-28',
+    titulo: 'Os feriados entraram na conta',
+    itens: [
+      'O app só conhecia sábado e domingo. Um boleto que vencia na terça de **Carnaval** era dado como pago naquele dia — e o banco nem abre.',
+      'Agora valem os **treze feriados bancários nacionais**, incluindo os móveis que mudam todo ano (Carnaval, Sexta-feira Santa e Corpus Christi, calculados a partir da Páscoa).',
+      'A etiqueta que explica o deslocamento ficou honesta: **💳** quando é a fatura do cartão, **🏦** quando o banco não abriu — e, nesse caso, ela diz o nome do feriado. Antes falava de "fatura" até numa conta corrente.',
+    ],
+  },
+  {
     id: '2026-12-22-foco-no-formulario',
     data: '2026-12-22',
     titulo: 'O cursor não pula mais para o ✕ no meio da digitação',

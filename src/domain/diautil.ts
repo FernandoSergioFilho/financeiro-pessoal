@@ -15,39 +15,45 @@
  * fim de semana. A regra vale para as datas que o app **deriva**: a ocorrência
  * de uma conta recorrente e o vencimento de uma fatura.
  *
- * **Feriados ficaram de fora**, e é bom que isso esteja dito: só o fim de
- * semana é tratado. Os feriados nacionais brasileiros são uma tabela pequena
- * (e os móveis saem da Páscoa), então dá para acrescentar depois sem mexer em
- * mais nada — quem chama estas funções não precisa saber por que um dia não é
- * útil, só que não é.
+ * **Feriados contam**, e são os bancários — Carnaval e Corpus Christi
+ * incluídos, Quarta-feira de Cinzas não. O porquê da escolha está em
+ * `feriados.ts`; aqui só interessa que um dia pode não ser útil por mais de
+ * um motivo, e que quem chama não precisa saber qual.
  */
 
-import { addDays, weekday } from './date.ts';
+import { addDays } from './date.ts';
+import { ehFeriado, ehFimDeSemana } from './feriados.ts';
 
-/** Sábado ou domingo? */
-export function ehFimDeSemana(iso: string): boolean {
-  const dia = weekday(iso);
-  return dia === 0 || dia === 6;
-}
+export { ehFimDeSemana };
 
-/** O dia é útil? Hoje isso quer dizer apenas "não é fim de semana". */
+/** O dia é útil? Não é fim de semana nem feriado bancário nacional. */
 export function ehDiaUtil(iso: string): boolean {
-  return !ehFimDeSemana(iso);
+  return !ehFimDeSemana(iso) && !ehFeriado(iso);
 }
+
+/**
+ * O limite de passos da busca pelo dia útil.
+ *
+ * Com feriados, a emenda mais longa do calendário brasileiro é o Carnaval —
+ * sábado, domingo, segunda e terça, quatro dias. Natal e Ano-Novo em certos
+ * anos chegam a três. Dez é folga de sobra e é o que impede um laço infinito
+ * caso uma lista futura de feriados cubra uma semana inteira por engano: em
+ * vez de travar a tela, a função devolve a data que recebeu.
+ */
+const MAXIMO_DE_PASSOS = 10;
 
 /** O primeiro dia útil em `iso` ou antes dele. */
 export function diaUtilAnterior(iso: string): string {
   let dia = iso;
-  // No máximo dois passos: nenhum fim de semana tem três dias.
-  while (!ehDiaUtil(dia)) dia = addDays(dia, -1);
-  return dia;
+  for (let i = 0; i < MAXIMO_DE_PASSOS && !ehDiaUtil(dia); i += 1) dia = addDays(dia, -1);
+  return ehDiaUtil(dia) ? dia : iso;
 }
 
 /** O primeiro dia útil em `iso` ou depois dele. */
 export function diaUtilSeguinte(iso: string): string {
   let dia = iso;
-  while (!ehDiaUtil(dia)) dia = addDays(dia, 1);
-  return dia;
+  for (let i = 0; i < MAXIMO_DE_PASSOS && !ehDiaUtil(dia); i += 1) dia = addDays(dia, 1);
+  return ehDiaUtil(dia) ? dia : iso;
 }
 
 /**

@@ -38,6 +38,7 @@ import { ListaDeFaturas } from '../components/Faturas.tsx';
 import { CartaoDisponivel, MedidorDeRitmo } from '../components/Orcamento.tsx';
 import { CategoryBars, ComparativoCategorias, MonthlyBars, SaldoDoMes } from '../components/charts.tsx';
 import { EntryList } from '../components/EntryList.tsx';
+import { ReservaDeEmergencia } from '../components/Reserva.tsx';
 import { Card, Dot, EmptyState } from '../components/primitives.tsx';
 import type { IrPara } from '../navegacao.ts';
 
@@ -631,6 +632,10 @@ export function Dashboard({
           </Card>
       </div>
       </>)}
+
+      {/* Antes do saldo por conta de propósito: a reserva é a pergunta que vem
+          antes de "quanto tenho onde" — e é a que faltava. */}
+      {mostra('numeros') && <ReservaDeEmergencia />}
 
       {mostra('numeros') && (
       <Card title="Saldo por conta">

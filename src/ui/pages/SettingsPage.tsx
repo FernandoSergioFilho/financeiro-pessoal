@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 
+import { contaEhReserva } from '../../domain/caixa.ts';
 import { descreverUso, limparComprasOrfas, moverConta, usoDaConta } from '../../domain/accounts.ts';
 import { today } from '../../domain/date.ts';
 import { descreverCopia, rotuloDoMotivo, type Copia } from '../../domain/backup.ts';
@@ -75,6 +76,9 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
   const [opening, setOpening] = useState<number | null>(account?.openingBalance ?? 0);
   const [color, setColor] = useState<SeriesColor>(account?.color ?? 'blue');
   const [closingDay, setClosingDay] = useState(account?.closingDay ?? 25);
+  // O padrão segue a natureza da conta; a marcação existe para o caso comum de
+  // a reserva estar num investimento de liquidez diária. Ver `reserva.ts`.
+  const [reserva, setReserva] = useState(account ? contaEhReserva(account) : true);
   const [dueDay, setDueDay] = useState(account?.dueDay ?? 5);
   const [institution, setInstitution] = useState(account?.institution ?? '');
   const [error, setError] = useState('');
@@ -98,6 +102,9 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
       institution: institution.trim() || null,
       closingDay: kind === 'credit_card' ? closingDay : null,
       dueDay: kind === 'credit_card' ? dueDay : null,
+      // O cartão nunca é reserva: não é dinheiro que se tem, é conta que se
+      // deve. Oferecer a opção ali seria oferecer um erro.
+      reserva: kind === 'credit_card' ? false : reserva,
     };
     if (account) api.updateAccount(account.id, draft);
     else api.addAccount(draft);
@@ -205,6 +212,26 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
                 />
               )}
             </Field>
+          </div>
+        )}
+
+        {kind !== 'credit_card' && (
+          <div className="field">
+            <label className="caixa-de-marcar">
+              <input
+                type="checkbox"
+                checked={reserva}
+                onChange={(e) => setReserva(e.target.checked)}
+              />
+              <span>
+                Faz parte da reserva de emergência
+                <span className="dim">
+                  {' '}
+                  — marque aqui a conta onde você guarda o dinheiro de imprevisto, mesmo que
+                  seja um investimento de resgate imediato.
+                </span>
+              </span>
+            </label>
           </div>
         )}
 

@@ -7,6 +7,16 @@ controle financeiro pessoal no Brasil, e um plano para fechar as lacunas.
 Cada item é independente e tem tamanho estimado. **Nada aqui é feito sem você
 aprovar.** A ordem é uma recomendação, não uma obrigação.
 
+**Como o trabalho anda.** Os itens aprovados são construídos numa branch de
+bancada, que **não publica nada**: a publicação só dispara na branch de
+produção. O app no ar segue como está até você dar o OK final, e aí a bancada
+é levada para a produção de uma vez.
+
+| Feito | Quando |
+| --- | --- |
+| 1.1 Feriados nacionais | 28/12/2026 |
+| 1.2 Reserva de emergência | 28/12/2026 |
+
 ---
 
 ## O diagnóstico em uma frase
@@ -62,7 +72,7 @@ Registro aqui para não se perder no meio das críticas:
 Baratos, usam dados que já existem, e são o que separa um app usável de um app
 que a pessoa abandona no segundo mês.
 
-### 1.1 Feriados nacionais no cálculo de dia útil — **P**
+### 1.1 Feriados nacionais no cálculo de dia útil — **P** — ✅ FEITO (28/12)
 `diautil.ts` só conhece sábado e domingo. No Brasil o dinheiro também não se
 move em 1/1, Carnaval, Sexta-feira Santa, Tiradentes, 1/5, Corpus Christi, 7/9,
 12/10, 2/11, 15/11, 20/11 e 25/12 — e Carnaval e Corpus Christi são móveis
@@ -71,7 +81,7 @@ terça de Carnaval sai naquele dia. Não sai.
 
 Função pura, testável, sem rede. É a correção de maior valor por linha do plano.
 
-### 1.2 Reserva de emergência — **P**
+### 1.2 Reserva de emergência — **P** — ✅ FEITO (28/12)
 O conceito mais importante para iniciante, e o app já tem os dois números:
 custo fixo mensal (em `analise.ts`) e caixa disponível (em `caixa.ts`). Falta
 dividir um pelo outro e dizer:

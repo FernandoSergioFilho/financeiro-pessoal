@@ -39,6 +39,16 @@ export interface Account {
   closingDay?: number | null;
   /** Cartão de crédito: dia do vencimento da fatura. */
   dueDay?: number | null;
+  /**
+   * Esta conta faz parte da reserva de emergência?
+   *
+   * Ausente quer dizer "o padrão da natureza da conta": corrente, poupança e
+   * dinheiro entram; investimento e cartão, não. A marcação existe porque o
+   * padrão erra no caso mais comum de quem já se organizou — a reserva
+   * guardada num Tesouro Selic ou num CDB de liquidez diária, que é conta de
+   * investimento e deveria contar. Ver `reserva.ts`.
+   */
+  reserva?: boolean;
   archived?: boolean;
   /** Quando mudou pela última vez — é o que decide quem vence ao sincronizar. */
   updatedAt: string;
