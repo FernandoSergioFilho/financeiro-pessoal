@@ -48,7 +48,29 @@ const MARGEM = 12;
  */
 const LARGURA_DE_FOLHA = 576;
 
+/**
+ * Esta cópia é a bancada de testes, e não o app de verdade?
+ *
+ * A marca é posta no HTML por `scripts/build-bancada.mjs`, e só lá. Serve
+ * para uma coisa: na bancada o convite do tour aparece TODA vez que a página
+ * abre, mesmo depois do tour inteiro feito.
+ *
+ * Por que isso não vale no app de verdade: lá o convite aparecer de novo a
+ * cada abertura seria uma porta batendo na cara de quem já aprendeu. Na
+ * bancada é o contrário — ela existe para ser aberta vinte vezes seguidas
+ * para conferir a mesma tela, e um convite que some na segunda vez torna a
+ * bancada inútil justamente para o que ela serve.
+ *
+ * Lê de `window` e não de `import.meta.env` de propósito: assim a bancada é
+ * o MESMO arquivo que as sondas verificam, com duas linhas injetadas depois,
+ * e não um segundo build que ninguém testa.
+ */
+export function ehBancada(): boolean {
+  return Boolean((window as unknown as { __BANCADA__?: boolean }).__BANCADA__);
+}
+
 export function jaFezOTour(): boolean {
+  if (ehBancada()) return false;
   try {
     return localStorage.getItem(CHAVE_DO_TOUR) !== null;
   } catch {
@@ -379,7 +401,10 @@ export function ConviteDoTour({
   aoCarregarExemplos: () => void;
 }) {
   const [fechado, setFechado] = useState(() => jaFezOTour());
-  if (fechado || !carteiraVazia) return null;
+  // Na bancada o convite aparece sempre, com carteira cheia ou vazia: ver
+  // `ehBancada`. No app de verdade, só na carteira vazia — oferecer "carregar
+  // exemplos" a quem já lançou coisas é oferecer um botão que apaga tudo.
+  if (fechado || (!carteiraVazia && !ehBancada())) return null;
 
   function recusar() {
     marcarFeito();
@@ -394,18 +419,43 @@ export function ConviteDoTour({
           Este é um controle de <strong>fluxo de caixa</strong>: ele responde quando o dinheiro
           entra e quando sai. Posso te mostrar em dois minutos, apontando cada parte na tela.
         </p>
-        <p className="dim">
-          A carteira está vazia. Com alguns lançamentos de exemplo o tour mostra os gráficos, a
-          fatura do cartão e a reserva funcionando de verdade — e você apaga tudo depois, em
-          Ajustes, com um clique.
-        </p>
+        {carteiraVazia ? (
+          <p className="dim">
+            A carteira está vazia. Com alguns lançamentos de exemplo o tour mostra os gráficos, a
+            fatura do cartão e a reserva funcionando de verdade — e você apaga tudo depois, em
+            Ajustes, com um clique.
+          </p>
+        ) : (
+          <p className="dim">
+            Esta carteira já tem lançamentos, então o tour vai correr em cima dos seus próprios
+            números.
+          </p>
+        )}
+        {/* A ordem dos botões muda com o estado da carteira, e não por
+            capricho: o primeiro botão é o que a maioria vai querer, e
+            "carregar exemplos" sobre uma carteira cheia APAGA o que está lá.
+            Ele continua ali — a bancada serve para isso —, mas em segundo
+            lugar e dizendo o que faz. */}
         <div className="convite-botoes">
-          <button type="button" className="btn primary" onClick={aoCarregarExemplos}>
-            Ver com exemplos
-          </button>
-          <button type="button" className="btn" onClick={aoComecar}>
-            Fazer o tour na carteira vazia
-          </button>
+          {carteiraVazia ? (
+            <>
+              <button type="button" className="btn primary" onClick={aoCarregarExemplos}>
+                Ver com exemplos
+              </button>
+              <button type="button" className="btn" onClick={aoComecar}>
+                Fazer o tour na carteira vazia
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn primary" onClick={aoComecar}>
+                Fazer o tour
+              </button>
+              <button type="button" className="btn" onClick={aoCarregarExemplos}>
+                Recomeçar com os lançamentos de exemplo
+              </button>
+            </>
+          )}
           <button type="button" className="btn ghost" onClick={recusar}>
             Agora não
           </button>

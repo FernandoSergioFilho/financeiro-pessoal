@@ -293,6 +293,73 @@ for (const tela of TELAS) {
   await contexto.close();
 }
 
+/*
+ * ---- A bancada: o convite volta toda vez, mesmo com o tour feito.
+ *
+ * `scripts/build-bancada.mjs` injeta `window.__BANCADA__` na cópia que vai
+ * para o artefato de teste. Aqui a marca é posta pela sonda, no MESMO arquivo
+ * que todo o resto verificou — é exatamente o que o script faz, e assim a
+ * regra fica provada sem um segundo build.
+ */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 860 } });
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript(() => {
+    window.__BANCADA__ = true;
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    // O estado que ESCONDIA o convite no app de verdade: tour já feito.
+    localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
+  });
+  await pagina.goto(`http://localhost:${PORTA}/`);
+  await pagina.waitForTimeout(900);
+  // Contar antes de clicar: um `click` que não acha o alvo estoura em trinta
+  // segundos com um rastro do Playwright, e o motivo real fica enterrado.
+  const voltou = await pagina.locator('.dialog.convite').count() === 1;
+  checar(voltou, 'na bancada o convite não voltou depois do tour feito');
+
+  // E volta de novo na recarga seguinte — "toda vez" é toda vez.
+  if (voltou) {
+  await pagina.click('.dialog.convite button:has-text("Ver com exemplos")');
+  await pagina.waitForTimeout(900);
+  await pagina.reload();
+  await pagina.waitForTimeout(900);
+  const convite = pagina.locator('.dialog.convite');
+  checar(await convite.count() === 1, 'na bancada o convite não voltou na recarga');
+  /*
+   * Com a carteira cheia o botão que APAGA tudo não pode ser o primeiro. Na
+   * bancada ele continua existindo — ela serve para recomeçar —, mas em
+   * segundo lugar e dizendo o que faz.
+   */
+  const primeiro = await convite.locator('.convite-botoes button').first().textContent();
+  checar(
+    (primeiro ?? '').includes('Fazer o tour'),
+    `na bancada com carteira cheia, o primeiro botão é "${primeiro}" e deveria ser o tour`,
+  );
+  checar(
+    await convite.locator('button:has-text("Recomeçar com os lançamentos de exemplo")').count() === 1,
+    'sumiu o botão de recarregar os exemplos na bancada',
+  );
+  }
+  await contexto.close();
+}
+
+// ---- E sem a marca da bancada nada disso vale: é a mesma prova pelo avesso.
+{
+  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 860 } });
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript(() => {
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
+  });
+  await pagina.goto(`http://localhost:${PORTA}/`);
+  await pagina.waitForTimeout(900);
+  checar(
+    await pagina.locator('.dialog.convite').count() === 0,
+    'sem a marca da bancada, o convite voltou depois do tour feito',
+  );
+  await contexto.close();
+}
+
 await navegador.close();
 servidor.close();
 
