@@ -70,7 +70,7 @@ async function abrirImportacao(largura, conta) {
   p.on('pageerror', (e) => falhas.push(`erro de página ${largura}: ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, CARTEIRA);
   await p.goto(`${APP}#/ajustes`);
   await p.waitForSelector('button:has-text("Importar do banco")');

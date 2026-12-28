@@ -90,7 +90,7 @@ export function InvestimentosPage({ irPara }: { irPara: IrPara }) {
         </div>
       </div>
 
-      <Card title="Suas contas">
+      <Card title="Suas contas" dataTour="investimentos">
         <div className="lista-investimentos">
           {geral.contas.map((r) => (
             <div key={r.conta.id} className="investimento">

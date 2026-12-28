@@ -182,7 +182,7 @@ for (const largura of [390, 834, 1280]) {
   });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => falhas.push(`erro de página (ditado) ${largura}: ${e}`));
-  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); }, CARTEIRA);
+  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim'); }, CARTEIRA);
   await p.addInitScript(instalarFalso, { frase: FRASE, precisaDe: 600 });
 
   await p.goto(`${APP}#/lancamentos`);
@@ -332,7 +332,7 @@ for (const largura of [390, 1280]) {
   });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => falhas.push(`erro de página (silêncio) ${largura}: ${e}`));
-  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); }, CARTEIRA);
+  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim'); }, CARTEIRA);
   await p.addInitScript(instalarFalsoQueCala, {
     parte1: 'paguei o mercado quarenta e cinco reais',
     parte2: 'ontem no Nubank',
@@ -398,7 +398,7 @@ for (const largura of [390, 1280]) {
   });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => falhas.push(`erro de página (nome parecido) ${largura}: ${e}`));
-  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); }, CARTEIRA);
+  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim'); }, CARTEIRA);
   await p.addInitScript(instalarFalso, {
     frase: 'paguei no comprão oitenta reais',
     precisaDe: 0,
@@ -448,7 +448,7 @@ for (const largura of [390, 1280]) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => falhas.push(`erro de página (sobra): ${e}`));
-  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); }, CARTEIRA);
+  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim'); }, CARTEIRA);
   await p.addInitScript(instalarFalso, { frase: FRASE, precisaDe: 300 });
   await p.goto(`${APP}#/lancamentos`);
   await p.waitForSelector('.eixos-do-recorte');
@@ -473,7 +473,7 @@ for (const largura of [390, 1280]) {
   });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => falhas.push(`erro de página (memória) ${largura}: ${e}`));
-  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); }, CARTEIRA);
+  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim'); }, CARTEIRA);
   await p.goto(`${APP}#/lancamentos`);
   await p.waitForSelector('.eixos-do-recorte');
   await abrirNovo(p, largura);
@@ -534,7 +534,7 @@ for (const largura of [390, 1280]) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => falhas.push(`erro de página (mão): ${e}`));
-  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); }, CARTEIRA);
+  await p.addInitScript((d) => { localStorage.setItem('financeiro-pessoal', d); localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim'); }, CARTEIRA);
   await p.goto(`${APP}#/lancamentos`);
   await p.waitForSelector('.eixos-do-recorte');
   await abrirNovo(p, 1280);

@@ -93,7 +93,7 @@ for (const [largura, tema] of [[390, 'light'], [1280, 'dark']]) {
   p.on('pageerror', (e) => falhas.push(`erro de página ${largura}/${tema}: ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, CARTEIRA);
 
   await p.goto(`${APP}#/lancamentos`);
@@ -143,7 +143,7 @@ for (const [largura, tema] of [[390, 'light'], [1280, 'dark']]) {
   p.on('pageerror', (e) => falhas.push(`erro de página (somente este): ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, CARTEIRA);
 
   await p.goto(`${APP}#/lancamentos`);
@@ -219,7 +219,7 @@ for (const [largura, tema] of [[390, 'light'], [1280, 'dark']]) {
   p.on('pageerror', (e) => falhas.push(`erro de página (data da ocorrência): ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, carteira);
   await p.goto(`${APP}#/lancamentos`);
   await p.waitForSelector('.entry');

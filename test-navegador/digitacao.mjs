@@ -71,7 +71,7 @@ async function abrir(largura) {
   p.on('pageerror', (e) => falhas.push(`erro de página ${largura}: ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, CARTEIRA);
   // Um celular mediano é várias vezes mais lento que esta máquina; sem isto a
   // diferença entre rápido e travado não aparece.
@@ -225,7 +225,7 @@ for (const largura of [390, 1280]) {
   p.on('pageerror', (e) => falhas.push(`erro de página (foco): ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, CARTEIRA);
   await p.goto(`${APP}#/lancamentos`);
   await p.waitForSelector('.entry');

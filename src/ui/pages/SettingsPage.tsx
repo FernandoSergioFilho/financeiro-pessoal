@@ -713,10 +713,13 @@ export function SettingsPage({
   theme,
   onThemeChange,
   irPara,
+  onRefazerTour,
 }: {
   periodo: Periodo;
   theme: ThemeChoice;
   onThemeChange: (theme: ThemeChoice) => void;
+  /** Reabre o tour assistido do primeiro passo. */
+  onRefazerTour: () => void;
   /** Leva a outra tela já filtrada — ver `ui/navegacao.ts`. */
   irPara: IrPara;
 }) {
@@ -841,6 +844,7 @@ export function SettingsPage({
       <ChaveDeIA />
 
       <Card
+        dataTour="contas"
         title="Contas"
         action={
           <button type="button" className="btn primary sm" onClick={() => setAccountDialog({})}>
@@ -1022,7 +1026,17 @@ export function SettingsPage({
       </Card>
 
       <div className="grid split">
-        <Card title="Seus dados">
+        <Card title="Tour assistido">
+        <p className="dim" style={{ marginTop: 0 }}>
+          O app apontando cada parte da tela, em dois minutos. Vale tanto para quem está
+          chegando quanto para rever o que a gente acrescentou depois.
+        </p>
+        <button type="button" className="btn primary" onClick={onRefazerTour}>
+          Fazer o tour
+        </button>
+      </Card>
+
+      <Card title="Seus dados" dataTour="seus-dados">
           <p className="muted" style={{ fontSize: '0.86rem', marginBottom: 12 }}>
             {cloud.status === 'ready'
               ? 'Seus lançamentos ficam neste aparelho e também na sua carteira na nuvem. O backup continua valendo para guardar uma cópia fora dos dois.'

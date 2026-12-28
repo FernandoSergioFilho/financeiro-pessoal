@@ -23,6 +23,7 @@ import { RecurringPage } from './pages/RecurringPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import type { Destino, DestinoAplicado } from './navegacao.ts';
 import { AvisoDeCorrecao } from './AvisoDeCorrecao.tsx';
+import { ConviteDoTour, Tour } from './Tour.tsx';
 import { AvisoDeNovidades } from './Novidades.tsx';
 import { useTheme } from './theme.ts';
 
@@ -51,9 +52,18 @@ function pageFromHash(): string {
 }
 
 export function App() {
-  const { loading, storageBlocked, cloud } = useFinance();
+  const { data, api, loading, storageBlocked, cloud } = useFinance();
+  // "Vazia" é sem lançamento e sem regra: contas e categorias padrão nascem
+  // semeadas, então contá-las diria "cheia" para quem acabou de chegar.
+  const carteiraVazia = data.entries.length === 0 && data.recurring.length === 0;
   const [theme, setTheme] = useTheme();
   const [pageId, setPageId] = useState(pageFromHash);
+  /*
+   * O passo do tour, ou `null` quando fechado. Começa no passo guardado para
+   * quem saiu no meio e voltou — não há razão para fazer alguém reler sete
+   * balões que já leu.
+   */
+  const [tour, setTour] = useState<number | null>(null);
   const [periodo, setPeriodo] = useState<Periodo>(periodoAtual);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<DisplayEntry | null>(null);
@@ -159,12 +169,21 @@ export function App() {
             <p>{page.subtitle}</p>
           </div>
 
-          {page.monthly && <PeriodPicker periodo={periodo} onChange={setPeriodo} />}
+          {page.monthly && (
+            <span data-tour="periodo">
+              <PeriodPicker periodo={periodo} onChange={setPeriodo} />
+            </span>
+          )}
           {/* O botão redondo do canto só existe até 720px. Acima disso, sem
               este aqui, a única porta para cadastrar era o botão da tela vazia
               — que some assim que a carteira tem o primeiro lançamento: no
               notebook e no tablet não havia como lançar nada. */}
-          <button type="button" className="btn primary novo-lancamento" onClick={() => setCreating(true)}>
+          <button
+            type="button"
+            className="btn primary novo-lancamento"
+            data-tour="novo-lancamento"
+            onClick={() => setCreating(true)}
+          >
             + Novo lançamento
           </button>
           <SyncBadge />
@@ -216,18 +235,36 @@ export function App() {
               theme={theme}
               onThemeChange={setTheme}
               irPara={irPara}
+              onRefazerTour={() => setTour(0)}
             />
           )}
         </main>
       </div>
 
-      <button type="button" className="fab" onClick={() => setCreating(true)} aria-label="Novo lançamento">
+      <button type="button" className="fab" data-tour="novo-lancamento" onClick={() => setCreating(true)} aria-label="Novo lançamento">
         +
       </button>
 
       <nav className="mobile-nav" aria-label="Seções">
         {nav('', (p) => p.short)}
       </nav>
+
+      {/* O tour fica por cima de tudo, mas não trava nada: ver `Tour.tsx`. */}
+      {tour !== null && (
+        <Tour
+          comecarEm={tour}
+          irParaPagina={navigate}
+          aoSair={() => setTour(null)}
+        />
+      )}
+      <ConviteDoTour
+        carteiraVazia={carteiraVazia}
+        aoComecar={() => setTour(0)}
+        aoCarregarExemplos={() => {
+          api.loadDemo();
+          setTour(0);
+        }}
+      />
 
       {creating && <NewEntryDialog onClose={() => setCreating(false)} />}
       {editing && <EditEntryDialog entry={editing} onClose={() => setEditing(null)} />}

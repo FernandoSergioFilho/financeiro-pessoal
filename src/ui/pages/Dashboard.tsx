@@ -440,7 +440,7 @@ export function Dashboard({
         {/* O rodapé não é enfeite: sem ele, quem tem R$ 26 mil no Tesouro acha
             que o app perdeu dinheiro quando o número encolheu. */}
         <div className="card stat">
-          <span className="stat-label">Dinheiro disponível</span>
+          <span className="stat-label" data-tour="disponivel">Dinheiro disponível</span>
           <span className={`stat-value num ${balanceNow < 0 ? 'bad' : ''}`}>{formatMoney(balanceNow)}</span>
           <span className="stat-hint">
             Nas contas e na carteira
@@ -486,7 +486,7 @@ export function Dashboard({
           className="card stat clicavel"
           onClick={() => irPara({ pagina: 'lancamentos', recorte: 'pending' })}
         >
-          <span className="stat-label">Ainda vai sair</span>
+          <span className="stat-label" data-tour="ainda-vai-sair">Ainda vai sair</span>
           <span className="stat-value num">{formatMoney(orcamento.comprometido)}</span>
           <span className="stat-hint">
             {orcamento.comprometido === 0
@@ -566,7 +566,7 @@ export function Dashboard({
           o gráfico de linha fica com um vazio enorme embaixo. */}
       {mostra('graficos') && (<>
       <div className="grid split" style={{ alignItems: 'start' }}>
-        <Card title={percurso.length > 1 ? `Saldo ao longo ${nomeDoPeriodo}` : 'Saldo no dia'}>
+        <Card title={percurso.length > 1 ? `Saldo ao longo ${nomeDoPeriodo}` : 'Saldo no dia'} dataTour="grafico-saldo">
           {percurso.length > 1 ? (
             <SaldoDoMes data={percurso} />
           ) : (
@@ -635,10 +635,14 @@ export function Dashboard({
 
       {/* Antes do saldo por conta de propósito: a reserva é a pergunta que vem
           antes de "quanto tenho onde" — e é a que faltava. */}
-      {mostra('numeros') && <ReservaDeEmergencia />}
+      {mostra('numeros') && (
+        <div data-tour="reserva">
+          <ReservaDeEmergencia />
+        </div>
+      )}
 
       {mostra('numeros') && (
-      <Card title="Saldo por conta">
+      <Card title="Saldo por conta" dataTour="saldo-por-conta">
         <div className="grid cols-3">
           {agruparPorInstituicao(accounts.filter((account) => !account.archived)).map((grupo) => {
             const saldos = grupo.contas.map((account) => ({

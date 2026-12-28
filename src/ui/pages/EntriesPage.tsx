@@ -128,7 +128,7 @@ export function EntriesPage({
           independentes, e a lista responde às três ao mesmo tempo. Os rótulos
           existem para que filas de botões lado a lado não sejam lidas como um
           controle só quebrado no meio. */}
-      <div className="eixos-do-recorte">
+      <div className="eixos-do-recorte" data-tour="eixos">
         <div className="eixo">
           <span className="rotulo-do-eixo">Tipo</span>
           <div className="segmented duas-linhas">

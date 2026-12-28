@@ -196,7 +196,11 @@ export function EntryRow({
             está lá. São dois motivos possíveis (fatura e dia não útil) e a
             etiqueta antiga chamava os dois de fatura. */}
         {deslocamento && (
-          <span className={`tag ${deslocamento.tipo === 'fatura' ? 'compra' : 'diautil'}`} title={deslocamento.titulo}>
+          <span
+            className={`tag ${deslocamento.tipo === 'fatura' ? 'compra' : 'diautil'}`}
+            data-tour="etiqueta-de-deslocamento"
+            title={deslocamento.titulo}
+          >
             {deslocamento.emoji} {formatDayMonth(entry.date)}
           </span>
         )}
@@ -230,6 +234,7 @@ export function EntryRow({
         <input
           type="checkbox"
           className="check-pago"
+          data-tour="confirmar"
           checked={!pending}
           title={pending ? 'Marcar como pago' : 'Desmarcar: voltar a "a pagar"'}
           aria-label={`${entry.description}: ${pending ? 'marcar como pago' : 'desmarcar, voltar a a pagar'}`}
@@ -292,7 +297,7 @@ export function EntryList({
   }
 
   return (
-    <div className="entries">
+    <div className="entries" data-tour="lista">
       {[...days.entries()].map(([date, list]) => {
         const net = list.reduce(
           (sum, entry) =>

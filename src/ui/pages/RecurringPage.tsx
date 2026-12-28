@@ -119,7 +119,7 @@ export function RecurringPage({ onNew, irPara }: { onNew: () => void; irPara: Ir
 
   return (
     <>
-      <div className="grid cols-3 keep">
+      <div className="grid cols-3 keep" data-tour="recorrentes">
         <div className="card stat">
           <span className="stat-label">Entradas fixas</span>
           <span className="stat-value sm num good">{formatMoney(monthly.income)}</span>

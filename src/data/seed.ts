@@ -1,9 +1,9 @@
 /** Contas e categorias iniciais, e um conjunto de exemplo para experimentar. */
 
-import { addMonths, currentMonthKey, monthStart, today } from '../domain/date.ts';
+import { addMonths, addMonthsToKey, currentMonthKey, monthStart, today } from '../domain/date.ts';
 import { buildPurchase } from '../domain/installments.ts';
 import { chaveDeNome } from '../domain/text.ts';
-import type { Account, Category, FinanceData, RecurringRule, SeriesColor } from '../domain/types.ts';
+import type { Account, Category, Entry, FinanceData, RecurringRule, SeriesColor } from '../domain/types.ts';
 import { SCHEMA_VERSION } from './schema.ts';
 
 export function newId(): string {
@@ -106,6 +106,23 @@ export function demoData(): FinanceData {
 
   corrente.openingBalance = 320000;
   carteira.openingBalance = 15000;
+
+  /*
+   * Uma conta de investimento marcada como reserva. O exemplo precisa dela
+   * por dois motivos: a aba de investimentos existe e estaria vazia, e a
+   * reserva de emergência é justamente o caso de quem guarda num Tesouro
+   * Selic — sem isso o cartão da reserva mostraria só a conta corrente e
+   * ensinaria o contrário do que deveria.
+   */
+  const investimento: Account = {
+    id: newId(),
+    name: 'Tesouro Selic',
+    kind: 'investment',
+    openingBalance: 0,
+    color: 'green',
+    reserva: true,
+    updatedAt: stamp,
+  };
 
   const recurring: RecurringRule[] = [
     {
@@ -250,9 +267,71 @@ export function demoData(): FinanceData {
     updatedAt: stamp,
   }));
 
+  /*
+   * SEIS MESES FECHADOS DE HISTÓRIA.
+   *
+   * Sem eles o exemplo mostra um app recém-aberto: o gráfico mensal tem uma
+   * barra, a análise não tem com o que comparar, a reserva de emergência diz
+   * "ainda não tenho meses fechados" e as oportunidades não acham nada. Quem
+   * carrega exemplos quer ver o app FUNCIONANDO, e metade do que ele faz só
+   * existe com passado.
+   *
+   * Os valores variam de mês para mês de propósito. História plana faria a
+   * análise não ter nada a dizer — e "seu gasto está na média" em seis meses
+   * idênticos é uma conclusão que não ensina nada sobre a ferramenta.
+   */
+  const historia: Entry[] = [];
+  const variacao = [1, 0.92, 1.14, 0.97, 1.21, 0.89];
+  for (let atras = 6; atras >= 1; atras -= 1) {
+    const chave = addMonthsToKey(month, -atras);
+    const dia = (n: number) => `${chave}-${String(n).padStart(2, '0')}`;
+    const fator = variacao[(6 - atras) % variacao.length]!;
+    const lancar = (
+      date: string, description: string, amount: number,
+      kind: 'income' | 'expense', account: string, categoria: string,
+    ) => {
+      historia.push({
+        id: newId(), date, description, amount: Math.round(amount), kind,
+        accountId: account, toAccountId: null, categoryId: category(categoria),
+        status: 'settled', recurringId: null, occurrenceDate: null, purchaseId: null,
+        installmentNumber: null, installmentTotal: null, createdAt: stamp, updatedAt: stamp,
+      });
+    };
+
+    lancar(dia(5), 'Salário', 650000, 'income', corrente.id, 'Salário');
+    lancar(dia(10), 'Aluguel', 180000, 'expense', corrente.id, 'Moradia');
+    lancar(dia(15), 'Internet', 12990, 'expense', corrente.id, 'Serviços');
+    lancar(dia(8), 'Streaming', 5590, 'expense', cartao.id, 'Lazer');
+    lancar(dia(3), 'Supermercado', 41000 * fator, 'expense', corrente.id, 'Alimentação');
+    lancar(dia(17), 'Supermercado', 37000 * fator, 'expense', corrente.id, 'Alimentação');
+    lancar(dia(7), 'Combustível', 24000 * fator, 'expense', corrente.id, 'Transporte');
+    lancar(dia(12), 'Restaurante', 9800 * fator, 'expense', cartao.id, 'Alimentação');
+    lancar(dia(20), 'Farmácia', 7400 * fator, 'expense', corrente.id, 'Saúde');
+    // Um aporte por mês, para a aba de investimentos ter movimento e a
+    // reserva ter onde estar guardada.
+    historia.push({
+      id: newId(), date: dia(6), description: 'Aporte na reserva', amount: 60000,
+      kind: 'transfer', accountId: corrente.id, toAccountId: investimento.id,
+      categoryId: null, status: 'settled', recurringId: null, occurrenceDate: null,
+      purchaseId: null, installmentNumber: null, installmentTotal: null,
+      createdAt: stamp, updatedAt: stamp,
+    });
+  }
+
+  // O rendimento do mês passado: entrada NA conta de investimento, que é o
+  // que o app entende como rendimento — e que não conta como renda do mês.
+  historia.push({
+    id: newId(), date: `${addMonthsToKey(month, -1)}-28`, description: 'Rendimento',
+    amount: 4180, kind: 'income', accountId: investimento.id, toAccountId: null,
+    categoryId: null, status: 'settled', recurringId: null, occurrenceDate: null,
+    purchaseId: null, installmentNumber: null, installmentTotal: null,
+    createdAt: stamp, updatedAt: stamp,
+  });
+
   return {
     ...base,
-    entries: [...avulsos, ...notebook.entries, ...geladeira.entries],
+    accounts: [...base.accounts, investimento],
+    entries: [...historia, ...avulsos, ...notebook.entries, ...geladeira.entries],
     recurring,
     purchases: [notebook.purchase, geladeira.purchase],
   };

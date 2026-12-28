@@ -21,14 +21,21 @@ export function Card({
   action,
   children,
   tight,
+  dataTour,
 }: {
   title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   tight?: boolean;
+  /**
+   * O nome pelo qual o tour assistido aponta para este cartão. Ver
+   * `domain/tour.ts`: é marca no elemento, e não seletor de CSS, para que
+   * quem mover o cartão leve a marca junto.
+   */
+  dataTour?: string;
 }) {
   return (
-    <section className="card">
+    <section className="card" data-tour={dataTour}>
       {title && (
         <header className="card-head">
           <h2>{title}</h2>

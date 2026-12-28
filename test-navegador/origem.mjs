@@ -56,7 +56,7 @@ async function abrir(largura, pagina) {
   p.on('pageerror', (e) => falhas.push(`erro de página ${largura}/${pagina}: ${e}`));
   await p.addInitScript((d) => {
     localStorage.setItem('financeiro-pessoal', d);
-    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia'); localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
   }, CARTEIRA);
   await p.goto(`${APP}#/${pagina}`);
   await p.waitForSelector('.eixos-do-recorte');

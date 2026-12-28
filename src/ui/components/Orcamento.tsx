@@ -19,7 +19,7 @@ export function CartaoDisponivel({ orcamento }: { orcamento: Orcamento }) {
   const negativo = disponivel < 0;
 
   return (
-    <div className="card destaque">
+    <div className="card destaque" data-tour="orcamento">
       <span className="rotulo">{negativo ? 'Faltam para fechar o mês' : 'Ainda posso gastar'}</span>
       <span className={`valor num ${negativo ? 'bad' : 'good'}`}>{formatMoney(Math.abs(disponivel))}</span>
       <span className="apoio">

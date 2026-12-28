@@ -17,7 +17,7 @@
     "test:telas": "node test-navegador/campos-de-data.mjs",
     "test:simulacao": "node test-navegador/simulacao.mjs",
     "test:dialogos": "node test-navegador/dialogos.mjs",
-    "verificar": "npm run typecheck && npm test && npm run build && npm run build:single && npm run test:telas && npm run test:simulacao && npm run test:dialogos && npm run test:chave && npm run test:recortes && npm run test:dois && npm run test:ditado && npm run test:novidades && npm run test:recorrentes && npm run test:digitacao && npm run test:importar && npm run test:origem && npm run test:reserva",
+    "verificar": "npm run typecheck && npm test && npm run build && npm run build:single && npm run test:telas && npm run test:simulacao && npm run test:dialogos && npm run test:chave && npm run test:recortes && npm run test:dois && npm run test:ditado && npm run test:novidades && npm run test:recorrentes && npm run test:digitacao && npm run test:importar && npm run test:origem && npm run test:reserva && npm run test:tour",
     "test:chave": "node test-navegador/chave-de-ia.mjs",
     "test:dois": "node test-navegador/dois-aparelhos.mjs",
     "test:recortes": "node test-navegador/recortes.mjs",
@@ -27,7 +27,8 @@
     "test:digitacao": "node test-navegador/digitacao.mjs",
     "test:importar": "node test-navegador/importar.mjs",
     "test:origem": "node test-navegador/origem.mjs",
-    "test:reserva": "node test-navegador/reserva.mjs"
+    "test:reserva": "node test-navegador/reserva.mjs",
+    "test:tour": "node test-navegador/tour.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.115.0",
