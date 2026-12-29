@@ -430,6 +430,25 @@ export function ConviteDoTour({
     setFechado(true);
   }
 
+  /*
+   * Fechar o convite ao aceitar é tão óbvio que passou batido — e o estrago
+   * só apareceu no celular.
+   *
+   * No app de verdade o convite sumia sozinho ao carregar os exemplos, porque
+   * a condição dele é "carteira vazia" e a carteira deixava de estar vazia.
+   * Na bancada, onde ele aparece sempre, nada o fechava: o diálogo ficava
+   * atrás do tour do começo ao fim, com o escurecido dele somado ao do tour e
+   * o texto "Bem-vindo" vazando por dentro do holofote. A tela ficava uma
+   * sopa, e justo nos primeiros passos, que são os que mais importam.
+   *
+   * Nunca mais depender de um efeito colateral para fechar uma janela: quem
+   * abre fecha.
+   */
+  function aceitar(acao: () => void) {
+    setFechado(true);
+    acao();
+  }
+
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label="Boas-vindas">
       <div className="dialog convite">
@@ -458,19 +477,19 @@ export function ConviteDoTour({
         <div className="convite-botoes">
           {carteiraVazia ? (
             <>
-              <button type="button" className="btn primary" onClick={aoCarregarExemplos}>
+              <button type="button" className="btn primary" onClick={() => aceitar(aoCarregarExemplos)}>
                 Ver com exemplos
               </button>
-              <button type="button" className="btn" onClick={aoComecar}>
+              <button type="button" className="btn" onClick={() => aceitar(aoComecar)}>
                 Fazer o tour na carteira vazia
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="btn primary" onClick={aoComecar}>
+              <button type="button" className="btn primary" onClick={() => aceitar(aoComecar)}>
                 Fazer o tour
               </button>
-              <button type="button" className="btn" onClick={aoCarregarExemplos}>
+              <button type="button" className="btn" onClick={() => aceitar(aoCarregarExemplos)}>
                 Recomeçar com os lançamentos de exemplo
               </button>
             </>

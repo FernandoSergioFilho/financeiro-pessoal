@@ -392,6 +392,30 @@ for (const vista of ['graficos', 'lancamentos', 'numeros']) {
   await convite.click();
   await pagina.waitForTimeout(1000);
 
+  /*
+   * O convite tem de SAIR quando o tour começa — e isto só se prova aqui,
+   * com a marca da bancada ligada.
+   *
+   * No app de verdade ele sumia sozinho: a condição dele é "carteira vazia",
+   * e carregar os exemplos a enchia. Na bancada, onde ele aparece sempre,
+   * nada o fechava — ficava atrás do tour inteiro, com o escurecido dele
+   * somado ao do tour e o "Bem-vindo" vazando por dentro do holofote. Nos
+   * passos 2 e 3, que são os que mais importam, a tela virava uma sopa.
+   *
+   * A primeira versão deste guarda ficou no laço de cima, onde a marca está
+   * desligada e o convite some por conta própria: passava com o defeito
+   * presente. Um guarda no lugar errado é pior que nenhum, porque dá a
+   * impressão de que o caso está coberto.
+   */
+  checar(
+    await pagina.locator('.dialog.convite').count() === 0,
+    `[vista ${vista}] o convite ficou aberto atrás do tour`,
+  );
+  checar(
+    await pagina.locator('.overlay').count() === 0,
+    `[vista ${vista}] sobrou um diálogo escurecendo a tela por trás do tour`,
+  );
+
   const semAlvo = [];
   const total = Number(
     ((await pagina.locator('.tour-contagem').first().textContent()) ?? '').replace(/^.* de /, ''),
