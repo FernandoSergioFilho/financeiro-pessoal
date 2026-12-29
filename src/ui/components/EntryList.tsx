@@ -213,12 +213,33 @@ export function EntryRow({
             {entry.installmentNumber}/{entry.installmentTotal}
           </span>
         )}
+        {/*
+          * A fatia do rateio, na lente de competência. Lê-se igual a uma
+          * parcelada ("3/12") de propósito: a pessoa já sabe o que aquilo
+          * quer dizer. A diferença é que aqui o dinheiro saiu todo de uma
+          * vez — e é isso que o título explica.
+          */}
+        {entry.competenciaParte && (
+          <span
+            className="tag competencia"
+            title={`Mês ${entry.competenciaParte.parte} de ${entry.competenciaParte.de} que este gasto cobre. O dinheiro saiu de uma vez só; aqui ele está dividido pelos meses a que pertence.`}
+          >
+            {entry.competenciaParte.parte}/{entry.competenciaParte.de} do custo
+          </span>
+        )}
         {entry.recurringId && (
           <span className="tag recurring" title="Conta que se repete todo mês">
             🔁
           </span>
         )}
-        {pending && (
+        {/*
+          * "Atrasado" e "Previsto" são fatos de CAIXA: dizem respeito ao
+          * pagamento, que acontece de uma vez só. Numa fatia do rateio eles
+          * mentiriam — o que estava atrasado eram os R$ 1.420 do seguro, e
+          * nunca um doze avos deles. Na lente de competência a fatia não
+          * tem estado de pagamento, porque um doze avos não se paga.
+          */}
+        {pending && !entry.competenciaParte && (
           <span className={overdue ? 'tag pending bad' : 'tag pending'}>
             {overdue ? 'Atrasado' : 'Previsto'}
           </span>

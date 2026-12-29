@@ -109,6 +109,9 @@ export function projectRule(
       purchaseId: null,
       installmentNumber: null,
       installmentTotal: null,
+      // A ocorrência herda o rateio da regra: o seguro anual é uma REGRA, e
+      // sem isto cada ocorrência projetada voltaria a valer um mês só.
+      competenciaMeses: rule.competenciaMeses ?? null,
       projected: true,
     }));
 }

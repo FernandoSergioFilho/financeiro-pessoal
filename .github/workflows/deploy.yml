@@ -81,6 +81,7 @@ jobs:
           npm run test:origem
           npm run test:reserva
           npm run test:tour
+          npm run test:competencia
           npm run build
           npm run test:dois
 

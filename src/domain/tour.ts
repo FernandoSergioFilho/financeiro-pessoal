@@ -151,6 +151,18 @@ export const PASSOS: PassoDoTour[] = [
       + 'linha abre para editar.',
   },
   {
+    id: 'regime',
+    pagina: 'lancamentos',
+    alvo: 'regime',
+    capitulo: 'A lista',
+    titulo: 'A mesma lista, contada de dois jeitos',
+    texto:
+      'O seguro do carro custa R$ 1.420 uma vez por ano. Em "quando o dinheiro sai", '
+      + 'dezembro leva o tranco inteiro. Em "a que mês pertence", ele custa R$ 118,33 '
+      + 'todo mês — que é o que custa de verdade. As duas leituras são certas, e '
+      + 'respondem a perguntas diferentes. Saldo e reserva ficam sempre em caixa.',
+  },
+  {
     id: 'eixos',
     pagina: 'lancamentos',
     alvo: 'eixos',

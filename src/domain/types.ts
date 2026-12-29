@@ -96,6 +96,23 @@ export interface Entry {
   installmentNumber?: number | null;
   installmentTotal?: number | null;
 
+  /**
+   * Quantos meses este gasto cobre, no regime de competência. Ausente ou 1
+   * quer dizer "o mês da compra", que é o caso de quase tudo.
+   *
+   * É o que faz o seguro anual de R$ 1.420 valer R$ 118,33 por mês na visão
+   * de competência, em vez de um desastre em dezembro e onze meses de
+   * santidade — ver `domain/competencia.ts`.
+   *
+   * **Opcional de propósito, e para sempre.** Carteira que já existe não tem
+   * o campo e continua lida como sempre foi; o aparelho que ainda não
+   * atualizou ignora um campo que não conhece, em vez de recusar o
+   * lançamento. Nenhuma migração.
+   *
+   * Não muda NADA no regime de caixa: o dinheiro sai quando sai.
+   */
+  competenciaMeses?: number | null;
+
   createdAt: string;
   updatedAt: string;
 }
@@ -126,6 +143,16 @@ export interface RecurringRule {
   active: boolean;
   /** Datas de ocorrências que o usuário apagou individualmente. */
   skippedDates: string[];
+  /**
+   * Quantos meses cada ocorrência cobre, no regime de competência. Ausente
+   * ou 1 é o caso normal.
+   *
+   * Vive aqui além de em `Entry` porque o caso que mais importa É uma regra:
+   * o seguro anual, o IPVA, a anuidade do cartão. As ocorrências projetadas
+   * herdam o valor da regra, e uma ocorrência materializada e editada pode
+   * ter o seu próprio.
+   */
+  competenciaMeses?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -211,4 +238,13 @@ export type DisplayEntry = ((Entry & { projected?: false }) | ProjectedEntry) & 
    * `domain/investimentos.ts`; use `contaNoFluxo` em vez de ler direto.
    */
   foraDoCaixa?: boolean;
+  /**
+   * Qual fatia do rateio esta linha é, na visão de competência: a 1ª de 12
+   * do seguro anual. Ausente na visão de caixa e em tudo que não é rateado.
+   *
+   * O `amount` da linha já vem repartido quando isto está presente — a tela
+   * não divide nada, só mostra de qual fatia se trata, do mesmo jeito que
+   * mostra "2/10" numa parcelada.
+   */
+  competenciaParte?: { parte: number; de: number };
 };

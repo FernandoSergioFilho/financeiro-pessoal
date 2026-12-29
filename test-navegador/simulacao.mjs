@@ -500,7 +500,11 @@ for (const width of [390, 1280]) {
   await page.click('.card.stat.clicavel:has-text("Saídas")');
   await page.waitForTimeout(800);
   const depoisDoCartao = await page.evaluate(
-    () => document.querySelector('.segmented button[aria-pressed="true"]')?.textContent ?? '',
+    // Dentro do bloco dos eixos, e não o primeiro `.segmented` da página: a
+    // página ganhou o seletor das duas lentes acima dos filtros, e o primeiro
+    // da página passou a ser ele. Mirar no eixo do recorte diz o que esta
+    // prova quer saber, e continua dizendo se amanhã aparecer outro controle.
+    () => document.querySelector('.eixos-do-recorte .segmented button[aria-pressed="true"]')?.textContent ?? '',
   );
   if (!/Saídas/.test(depoisDoCartao)) erro(`o cartão de saídas não abriu o recorte certo (${depoisDoCartao})`);
   else ok('o cartão de saídas leva à lista de saídas');
@@ -564,6 +568,24 @@ for (const width of [390, 1280]) {
     });
 
   const arrastar = async (distancia) => {
+    // Traz a linha para dentro da tela antes de medir. O toque sintético é
+    // despachado em coordenadas da janela: com a linha abaixo da dobra, o
+    // gesto cai no vazio e a prova acusa "não alternou", escondendo que o
+    // problema era de rolagem. Aconteceu quando o seletor das duas lentes
+    // entrou acima dos filtros e empurrou a lista para baixo.
+    // Põe a linha no MEIO da tela, e não só "dentro" dela. O toque sintético
+    // é despachado em coordenadas da janela: encostada no topo, a linha fica
+    // sob a barra fixa e o gesto vai para a barra; abaixo da dobra, vai para
+    // o vazio. Nos dois casos a prova acusaria "não alternou" e esconderia
+    // que o problema era de rolagem. Apareceu quando o seletor das duas
+    // lentes entrou acima dos filtros e empurrou a lista para baixo.
+    await page.evaluate(() => {
+      const linha = document.querySelector('.entry-swipe');
+      if (!linha) return;
+      const r = linha.getBoundingClientRect();
+      window.scrollBy({ top: r.top - window.innerHeight * 0.45, behavior: 'instant' });
+    });
+    await page.waitForTimeout(250);
     const caixa = await page.locator('.entry-swipe').first().boundingBox();
     const y = caixa.y + caixa.height / 2;
     await page.touchscreen.tap(1, 1).catch(() => {});

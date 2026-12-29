@@ -8,6 +8,7 @@
 
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 
+import { MAXIMO_DE_MESES } from '../../domain/competencia.ts';
 import { addMonths, formatDate, isValidISO, today } from '../../domain/date.ts';
 import { aproximarNome } from '../../domain/aproximacao.ts';
 import { interpretarFala, type FalaEntendida } from '../../domain/fala.ts';
@@ -151,6 +152,8 @@ interface SingleState {
   categoryId: string | null;
   settled: boolean;
   notes: string;
+  /** Quantos meses o gasto cobre. 1 é o caso normal; 12, o seguro anual. */
+  competenciaMeses: number;
 }
 
 function useSingleState(initial: Partial<SingleState>): [SingleState, (patch: Partial<SingleState>) => void] {
@@ -167,6 +170,7 @@ function useSingleState(initial: Partial<SingleState>): [SingleState, (patch: Pa
     // quem diz é quem pagou, marcando a caixa (aqui, ou no ✓ da lista).
     settled: false,
     notes: '',
+    competenciaMeses: 1,
     ...initial,
   }));
   return [state, (patch) => setState((current) => ({ ...current, ...patch }))];
@@ -201,6 +205,9 @@ function toDraft(state: SingleState): EntryDraft {
     purchaseId: null,
     installmentNumber: null,
     installmentTotal: null,
+    // Só grava o campo quando ele diz alguma coisa. Um `1` em todo lançamento
+    // engorda o backup e a sincronização para repetir o padrão.
+    competenciaMeses: state.competenciaMeses > 1 ? state.competenciaMeses : null,
   };
 }
 
@@ -325,6 +332,50 @@ function SingleFields({
           />
         )}
       </Field>
+
+      {/*
+        * O rateio. Fica depois da observação e antes do "já paguei" porque é
+        * raro — quase todo gasto cobre o mês em que foi feito — e porque não
+        * muda NADA no dinheiro: é só a lente de competência que o usa.
+        */}
+      {state.kind !== 'transfer' && (
+        <Field label="Este gasto cobre quantos meses?">
+          {(id) => (
+            <>
+              <div className="row wrap gap-sm">
+                <div className="segmented">
+                {[1, 3, 6, 12].map((meses) => (
+                  <button
+                    key={meses}
+                    type="button"
+                    aria-pressed={state.competenciaMeses === meses}
+                    onClick={() => set({ competenciaMeses: meses })}
+                  >
+                    {meses === 1 ? 'Só este mês' : `${meses} meses`}
+                  </button>
+                ))}
+                </div>
+                <input
+                  id={id}
+                  className="input compacto"
+                  type="number"
+                  min={1}
+                  max={MAXIMO_DE_MESES}
+                  inputMode="numeric"
+                  aria-label="Outro número de meses"
+                  value={state.competenciaMeses}
+                  onChange={(e) => set({ competenciaMeses: Math.max(1, Number(e.target.value) || 1) })}
+                />
+              </div>
+              <span className="hint">
+                {state.competenciaMeses > 1
+                  ? `O dinheiro sai de uma vez, mas o custo se divide por ${state.competenciaMeses} meses na visão "a que mês pertence". Não muda o saldo nem a data do pagamento.`
+                  : 'O normal. Mude só em gasto que cobre um período — seguro anual, IPVA, matrícula, anuidade.'}
+              </span>
+            </>
+          )}
+        </Field>
+      )}
 
       <label className="switch">
         <input type="checkbox" checked={state.settled} onChange={(e) => set({ settled: e.target.checked })} />
@@ -1565,6 +1616,7 @@ export function EditEntryDialog({ entry, onClose }: { entry: DisplayEntry; onClo
     categoryId: entry.categoryId ?? null,
     settled: entry.status === 'settled',
     notes: entry.notes ?? '',
+    competenciaMeses: entry.competenciaMeses ?? 1,
   });
   const [submitted, setSubmitted] = useState(false);
   const [confirming, setConfirming] = useState(false);

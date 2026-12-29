@@ -1025,6 +1025,52 @@ export function SettingsPage({
       </Card>
 
       <div className="grid split">
+        <Card title="As duas maneiras de contar">
+          <p>
+            O app sabe responder a mesma pergunta de dois jeitos, e os dois estão
+            certos. Você escolhe qual quer ver na lista de lançamentos.
+          </p>
+          <div className="row wrap gap-sm" style={{ alignItems: 'stretch' }}>
+            <div className="card sub" style={{ flex: '1 1 16rem' }}>
+              <strong>Quando o dinheiro sai</strong>
+              <p className="muted">
+                Responde <em>"dá para pagar?"</em>. A compra no cartão conta no mês
+                em que a fatura vence. É como o app sempre funcionou, e é o padrão.
+              </p>
+            </div>
+            <div className="card sub" style={{ flex: '1 1 16rem' }}>
+              <strong>A que mês pertence</strong>
+              <p className="muted">
+                Responde <em>"quanto custa o meu mês?"</em>. A compra conta no mês
+                em que foi feita, e o gasto anual se divide pelos meses que cobre.
+              </p>
+            </div>
+          </div>
+          <p>
+            <strong>O exemplo que mostra a diferença.</strong> O seguro do carro
+            custa R$ 1.420 uma vez por ano. Em <em>quando o dinheiro sai</em>,
+            dezembro leva um tranco de R$ 1.420 e os outros onze meses parecem
+            ótimos. Em <em>a que mês pertence</em>, o seguro custa R$ 118,33 todo
+            mês — que é o que ele custa de verdade. As duas leituras são
+            verdadeiras; elas respondem a perguntas diferentes.
+          </p>
+          <p>
+            <strong>O que nunca muda de lente.</strong> Dinheiro disponível, ainda
+            vai sair, o quanto ainda posso gastar, o aviso de quando o dinheiro
+            acaba, a reserva de emergência e o saldo de cada conta são{' '}
+            <em>sempre</em> em caixa, nas duas visões. Saldo não tem versão por
+            competência: ou o dinheiro está na conta, ou não está. Quando você
+            liga a outra lente, esses cartões passam a dizer "sempre em caixa"
+            para você não se confundir.
+          </p>
+          <p className="muted">
+            Para marcar um gasto como anual, abra o lançamento e responda{' '}
+            <em>"este gasto cobre quantos meses?"</em>. Isso não muda o saldo, nem
+            a data do pagamento, nem nada no dinheiro — só como o custo aparece na
+            segunda lente.
+          </p>
+        </Card>
+
         <Card title="Tour assistido">
         <p className="dim" style={{ marginTop: 0 }}>
           O app apontando cada parte da tela, em dois minutos. Vale tanto para quem está

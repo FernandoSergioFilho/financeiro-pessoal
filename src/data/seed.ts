@@ -212,6 +212,10 @@ export function demoData(): FinanceData {
       maxOccurrences: null,
       active: true,
       skippedDates: [],
+      // O exemplo que faz a lente de competência valer a pena: no caixa é um
+      // tranco de R$ 1.420 num mês só; na competência, R$ 118,33 todo mês,
+      // que é quanto o seguro custa de verdade.
+      competenciaMeses: 12,
       createdAt: stamp,
       updatedAt: stamp,
     },

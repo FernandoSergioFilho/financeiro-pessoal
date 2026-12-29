@@ -31,6 +31,7 @@ import {
 } from '../../domain/summary.ts';
 import type { DisplayEntry } from '../../domain/types.ts';
 import type { LeituraDoCaixa } from '../../domain/caixa.ts';
+import { SeloDeCaixa } from '../components/SeletorDeRegime.tsx';
 import { entriesInRange, useLookups, useOverdue, usePeriodEntries, useUpcoming } from '../../state/selectors.ts';
 import { useFinance } from '../../state/store.tsx';
 import { BotaoDeAnalise } from '../components/Analise.tsx';
@@ -399,7 +400,7 @@ export function Dashboard({
         {/* O rodapé não é enfeite: sem ele, quem tem R$ 26 mil no Tesouro acha
             que o app perdeu dinheiro quando o número encolheu. */}
         <div className="card stat" data-tour="disponivel">
-          <span className="stat-label">Dinheiro disponível</span>
+          <span className="stat-label">Dinheiro disponível <SeloDeCaixa /></span>
           <span className={`stat-value num ${balanceNow < 0 ? 'bad' : ''}`}>{formatMoney(balanceNow)}</span>
           <span className="stat-hint">
             Nas contas e na carteira
@@ -446,7 +447,7 @@ export function Dashboard({
           data-tour="ainda-vai-sair"
           onClick={() => irPara({ pagina: 'lancamentos', recorte: 'pending' })}
         >
-          <span className="stat-label">Ainda vai sair</span>
+          <span className="stat-label">Ainda vai sair <SeloDeCaixa /></span>
           <span className="stat-value num">{formatMoney(orcamento.comprometido)}</span>
           <span className="stat-hint">
             {orcamento.comprometido === 0

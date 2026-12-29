@@ -1691,3 +1691,84 @@ textarea.input { resize: vertical; min-height: 64px; }
 /* Na folha do celular o balão não persegue o alvo, então não há para onde
    apontar: o bico só confundiria. */
 .tour-balao.folha .tour-bico, .tour-balao.centro .tour-bico { display: none; }
+
+/* ---------------------------------------------------------------------------
+ * As duas lentes: caixa e competência.
+ *
+ * O seletor não é um enfeite — ele diz qual pergunta a tela está respondendo.
+ * Por isso leva a explicação junto, e não só o rótulo: "Competência" sozinho
+ * não quer dizer nada para quem não é contador, e este app é para quem não é.
+ * ------------------------------------------------------------------------ */
+
+.regime {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.regime-explicacao {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* A fatia do rateio, na linha da lista. Lê-se como uma parcelada porque a
+ * pessoa já entende aquele formato — e usa o tom de acento, não o de alerta:
+ * um gasto rateado não é um problema. */
+.tag.competencia {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  white-space: nowrap;
+}
+
+/* O lembrete nos cartões de dinheiro quando a lente está em competência. */
+.selo-caixa {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.input.compacto {
+  width: 5.5rem;
+  flex: 0 0 auto;
+}
+
+/* No celular a explicação é a parte que mais importa — é ela que impede a
+ * pessoa de trocar a lente sem saber o que trocou. Os botões podem quebrar
+ * em duas linhas; o texto, não pode sumir. */
+@media (max-width: 36rem) {
+  /* Duas lentes não cabem lado a lado com o rótulo inteiro num celular, e
+     encurtar o rótulo é justamente o que não se pode fazer: "Caixa" e
+     "Competência" sozinhos não dizem nada. Então vão uma embaixo da outra. */
+  .regime-botoes {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+  }
+  .regime-explicacao {
+    font-size: 0.78rem;
+  }
+}
+
+/* Cartão dentro de cartão: as duas lentes explicadas lado a lado em Ajustes.
+   Mais discreto que o cartão de fora, senão a página vira uma pilha de
+   caixas com o mesmo peso e não se lê mais o que é principal. */
+.card.sub {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.card.sub p { margin: 0; font-size: 0.86rem; line-height: 1.4; }

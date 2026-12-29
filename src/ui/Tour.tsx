@@ -24,6 +24,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   PASSOS, TOTAL_DE_PASSOS, posicaoNoCapitulo, type PassoDoTour,
 } from '../domain/tour.ts';
+import { imporRegime, soltarRegime } from './regime.ts';
 import { imporVista, soltarVista } from './vista-do-painel.ts';
 
 /** Onde o tour parou, para poder ser retomado. */
@@ -222,6 +223,10 @@ export function Tour({
      * quando o tour sair — ver a limpeza mais abaixo.
      */
     if (passo.pagina === 'painel') imporVista('tudo');
+    // Os passos descrevem a lista em caixa. Com a outra lente ligada eles
+    // mostrariam fatias de rateio e o texto não bateria com a tela — foi
+    // esse o defeito da vista do painel, e não se repete aqui.
+    imporRegime('caixa');
 
     let vivo = true;
     // Depois do próximo quadro: a página nova já foi desenhada e o
@@ -260,6 +265,7 @@ export function Tour({
 
   // Ao fechar, o painel volta a ser o que a pessoa escolheu.
   useEffect(() => soltarVista, []);
+  useEffect(() => soltarRegime, []);
 
   const ultimo = indice >= TOTAL_DE_PASSOS - 1;
   const avancar = useCallback(() => {

@@ -15,7 +15,8 @@ import { lerLoteDePagamento, rotuloDoLote } from '../../domain/pagamentos.ts';
 import { rotuloDoPeriodo, type Periodo } from '../../domain/period.ts';
 import { periodTotals } from '../../domain/summary.ts';
 import type { DisplayEntry } from '../../domain/types.ts';
-import { usePeriodEntries } from '../../state/selectors.ts';
+import { useEntriesDoRegime } from '../../state/selectors.ts';
+import { SeletorDeRegime, useRegime } from '../components/SeletorDeRegime.tsx';
 import { useFinance } from '../../state/store.tsx';
 import { EntryList } from '../components/EntryList.tsx';
 import { BarraDeFiltros, ContagemFiltrada } from '../components/Filtros.tsx';
@@ -36,7 +37,8 @@ export function EntriesPage({
   onNew: () => void;
 }) {
   const { data, api } = useFinance();
-  const entries = usePeriodEntries(periodo);
+  const regime = useRegime();
+  const entries = useEntriesDoRegime(periodo, regime);
   const [recorte, setRecorte] = useState<RecorteDaLista>(RECORTE_ABERTO);
   const [busca, setBusca] = useState<FiltroBasico>(FILTRO_VAZIO);
   // Modo, e não uma caixa a mais na linha: a linha já tem a caixa de "pago" e
@@ -122,6 +124,7 @@ export function EntriesPage({
 
   return (
     <>
+      <SeletorDeRegime dataTour="regime" />
       <BarraDeFiltros valor={busca} onChange={setBusca} placeholder="Buscar lançamento…" />
 
       {/* Três controles, e não um: tipo, situação e origem são perguntas
