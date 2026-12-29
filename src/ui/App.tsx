@@ -83,6 +83,20 @@ export function App() {
     window.location.hash = `#/${pedido.pagina}`;
   }, []);
 
+  /*
+   * Abrir o tour garantindo que haja o que mostrar.
+   *
+   * Numa carteira vazia o painel é só o cartão de "Vamos começar": os vinte
+   * e um passos falariam de saldo, fatura e reserva apontando para o nada.
+   * Carregar os exemplos aí não destrói coisa alguma, justamente porque não
+   * há nada — e é a diferença entre um tour que ensina e um que parece
+   * quebrado.
+   */
+  const comecarTour = useCallback(() => {
+    if (carteiraVazia) api.loadDemo();
+    setTour(0);
+  }, [carteiraVazia, api]);
+
   const navigate = useCallback((id: string) => {
     window.location.hash = `/${id}`;
     setPageId(id);
@@ -235,7 +249,7 @@ export function App() {
               theme={theme}
               onThemeChange={setTheme}
               irPara={irPara}
-              onRefazerTour={() => setTour(0)}
+              onRefazerTour={comecarTour}
             />
           )}
         </main>
@@ -259,7 +273,7 @@ export function App() {
       )}
       <ConviteDoTour
         carteiraVazia={carteiraVazia}
-        aoComecar={() => setTour(0)}
+        aoComecar={comecarTour}
         aoCarregarExemplos={() => {
           api.loadDemo();
           setTour(0);

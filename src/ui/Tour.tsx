@@ -459,9 +459,9 @@ export function ConviteDoTour({
         </p>
         {carteiraVazia ? (
           <p className="dim">
-            A carteira está vazia. Com alguns lançamentos de exemplo o tour mostra os gráficos, a
-            fatura do cartão e a reserva funcionando de verdade — e você apaga tudo depois, em
-            Ajustes, com um clique.
+            A carteira está vazia, então o tour vai começar carregando alguns lançamentos de
+            exemplo — sem eles não haveria gráfico, fatura nem reserva para mostrar. Você apaga
+            tudo depois, em Ajustes, com um clique.
           </p>
         ) : (
           <p className="dim">
@@ -476,14 +476,24 @@ export function ConviteDoTour({
             lugar e dizendo o que faz. */}
         <div className="convite-botoes">
           {carteiraVazia ? (
-            <>
-              <button type="button" className="btn primary" onClick={() => aceitar(aoCarregarExemplos)}>
-                Ver com exemplos
-              </button>
-              <button type="button" className="btn" onClick={() => aceitar(aoComecar)}>
-                Fazer o tour na carteira vazia
-              </button>
-            </>
+            /*
+             * Numa carteira vazia há UM botão, e não dois.
+             *
+             * Havia aqui um "Fazer o tour na carteira vazia", e era uma
+             * armadilha: sem lançamento nenhum o painel mostra só o cartão
+             * de "Vamos começar", então os vinte e um passos falavam de
+             * saldo, fatura e reserva apontando para o nada. Quem clicasse
+             * — e era o botão com a palavra "tour", o mais natural de
+             * escolher — via o tour inteiro vazio e concluía, com razão, que
+             * estava quebrado.
+             *
+             * Agora o tour sempre tem o que mostrar: com a carteira vazia
+             * ele carrega os exemplos, o que não destrói nada justamente
+             * porque não há nada.
+             */
+            <button type="button" className="btn primary" onClick={() => aceitar(aoCarregarExemplos)}>
+              Começar o tour com exemplos
+            </button>
           ) : (
             <>
               <button type="button" className="btn primary" onClick={() => aceitar(aoComecar)}>

@@ -69,7 +69,7 @@ for (const tela of TELAS) {
   checar(await convite.count() === 1, `[${tela.nome}] o convite não apareceu na carteira vazia`);
   if (await convite.count() === 0) { await contexto.close(); continue; }
 
-  await pagina.click('.dialog.convite button:has-text("Ver com exemplos")');
+  await pagina.click('.dialog.convite button:has-text("Começar o tour com exemplos")');
   await pagina.waitForTimeout(900);
 
   // ---- Os exemplos têm de ter história, senão o tour mostra telas vazias.
@@ -102,6 +102,21 @@ for (const tela of TELAS) {
       falhas.push(`[${tela.nome}] passo ${passo}: o balão sumiu`);
       break;
     }
+
+    /*
+     * O tour nunca corre sobre uma tela vazia.
+     *
+     * Sem lançamento nenhum o painel mostra só o cartão de "Vamos começar",
+     * e os vinte e um passos falam de saldo, fatura e reserva apontando para
+     * o nada. Era o que acontecia a quem clicava em "Fazer o tour na
+     * carteira vazia" — o botão com a palavra "tour", o mais natural de
+     * escolher. O tour inteiro saía vazio, e quem olhava concluía, com
+     * razão, que estava quebrado.
+     */
+    checar(
+      await pagina.locator('.empty:has-text("Vamos começar")').count() === 0,
+      `[${tela.nome}] passo ${passo}: o tour está correndo sobre a carteira vazia`,
+    );
 
     const estado = await pagina.evaluate(() => {
       const b = document.querySelector('.tour-balao');
@@ -263,7 +278,7 @@ for (const tela of TELAS) {
    * outra coisa. Carrega os exemplos de verdade e depois apaga só as marcas
    * do tour, que é o estado que interessa — carteira cheia, tour não feito.
    */
-  await pagina.click('.dialog.convite button:has-text("Ver com exemplos")');
+  await pagina.click('.dialog.convite button:has-text("Começar o tour com exemplos")');
   await pagina.waitForTimeout(900);
   await pagina.evaluate(() => {
     localStorage.removeItem('financeiro-pessoal:tour-feito');
@@ -319,7 +334,7 @@ for (const tela of TELAS) {
 
   // E volta de novo na recarga seguinte — "toda vez" é toda vez.
   if (voltou) {
-  await pagina.click('.dialog.convite button:has-text("Ver com exemplos")');
+  await pagina.click('.dialog.convite button:has-text("Começar o tour com exemplos")');
   await pagina.waitForTimeout(900);
   await pagina.reload();
   await pagina.waitForTimeout(900);
@@ -383,7 +398,7 @@ for (const vista of ['graficos', 'lancamentos', 'numeros']) {
   await pagina.goto(`http://localhost:${PORTA}/`);
   await pagina.waitForTimeout(900);
 
-  const convite = pagina.locator('.dialog.convite button:has-text("Ver com exemplos")');
+  const convite = pagina.locator('.dialog.convite button:has-text("Começar o tour com exemplos")');
   if (await convite.count() !== 1) {
     falhas.push(`[vista ${vista}] o convite não apareceu`);
     await contexto.close();
@@ -455,6 +470,56 @@ for (const vista of ['graficos', 'lancamentos', 'numeros']) {
     naTela.includes(rotulo),
     `[vista ${vista}] depois do tour o painel ficou em ${naTela.join('/')} e não em ${rotulo}`,
   );
+  await contexto.close();
+}
+
+/*
+ * ---- Abrir o tour pela porta de Ajustes com a carteira VAZIA.
+ *
+ * O outro caminho para a mesma armadilha: nada impedia alguém de recusar o
+ * convite, nunca lançar nada e pedir o tour em Ajustes — e receber vinte e
+ * um balões apontando para uma tela com um cartão só.
+ */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 860 } });
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript(() => {
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:tour-feito', 'sim');
+  });
+  await pagina.goto(`http://localhost:${PORTA}/#/ajustes`);
+  await pagina.waitForTimeout(900);
+
+  const vazia = await pagina.evaluate(() => {
+    const bruto = localStorage.getItem('financeiro-pessoal');
+    return !bruto || JSON.parse(bruto).entries.length === 0;
+  });
+  checar(vazia, 'a carteira deveria estar vazia para este caso');
+
+  const botao = pagina.locator('button:has-text("Fazer o tour")');
+  if (await botao.count() !== 1) {
+    falhas.push('não há como abrir o tour em Ajustes numa carteira vazia');
+  } else {
+    await botao.click();
+    await pagina.waitForTimeout(1200);
+    checar(
+      await pagina.locator('.tour-balao').count() === 1,
+      'o tour não abriu pelo botão de Ajustes com a carteira vazia',
+    );
+    checar(
+      await pagina.locator('.empty:has-text("Vamos começar")').count() === 0,
+      'o tour abriu por Ajustes sobre a carteira vazia, sem nada para apontar',
+    );
+    // Andar alguns passos: o defeito aparecia do segundo em diante.
+    let cegos = 0;
+    for (let passo = 1; passo <= 7; passo += 1) {
+      await pagina.waitForTimeout(500);
+      if (await pagina.locator('.tour-holofote').count() === 0) cegos += 1;
+      await pagina.click('[data-tour-proximo]');
+    }
+    // Dos sete primeiros, só "boas-vindas" é conceito e não tem alvo.
+    checar(cegos <= 1, `abrindo por Ajustes na carteira vazia, ${cegos} dos 7 primeiros passos ficaram sem alvo`);
+  }
   await contexto.close();
 }
 
