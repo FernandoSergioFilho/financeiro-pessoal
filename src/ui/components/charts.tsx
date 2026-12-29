@@ -8,7 +8,7 @@
  * mantém o gráfico legível para quem não distingue verde de vermelho.
  */
 
-import { useState } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { formatCompact, formatMoney } from '../../domain/money.ts';
 import type { CategoryChange, CategoryTotal, DayPoint, MonthPoint } from '../../domain/summary.ts';
@@ -176,12 +176,35 @@ export function MonthlyBars({
  * por traço (contínuo × tracejado) mais rótulo direto, não por cor. Assim
  * continua legível impresso, em preto e branco e para quem não distingue cores.
  */
+const A = 150;
+const PAD = { top: 12, right: 10, bottom: 20, left: 10 };
+/** A largura útil do gráfico, em unidades do viewBox. */
+const FAIXA = 100 - PAD.left - PAD.right;
+
 export function SaldoDoMes({ data }: { data: DayPoint[] }) {
   const [ativo, setAtivo] = useState<number | null>(null);
-  if (data.length < 2) return null;
+  const caixa = useRef<HTMLDivElement>(null);
 
-  const A = 150;
-  const PAD = { top: 12, right: 10, bottom: 20, left: 10 };
+  /**
+   * Em que dia o dedo (ou o cursor) está.
+   *
+   * Antes cada dia tinha uma faixa invisível de 3 unidades do viewBox — cerca
+   * de dez pixels num celular, contra um dedo de quarenta. Acertar o dia era
+   * sorte, e `onTouchStart` sozinho nem acompanhava o arrasto: quem errava
+   * tinha de levantar o dedo e tentar de novo.
+   *
+   * Agora é uma camada só sobre o gráfico inteiro: onde quer que o toque
+   * caia, vale o dia MAIS PRÓXIMO. Não há como errar, só como escolher outro.
+   */
+  const diaEm = useCallback((clientX: number, total: number): number => {
+    const r = caixa.current?.getBoundingClientRect();
+    if (!r || r.width === 0) return 0;
+    const noViewBox = ((clientX - r.left) / r.width) * 100;
+    const bruto = ((noViewBox - PAD.left) / FAIXA) * (total - 1);
+    return Math.max(0, Math.min(total - 1, Math.round(bruto)));
+  }, []);
+
+  if (data.length < 2) return null;
 
   const valores = data.map((p) => p.balance);
   const max = Math.max(...valores, 0);
@@ -230,13 +253,56 @@ export function SaldoDoMes({ data }: { data: DayPoint[] }) {
                 stroke="var(--surface)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </>
           )}
-          {/* Faixas invisíveis: o alvo do toque é bem maior que a linha. */}
-          {data.map((_, i) => (
-            <rect key={i} x={x(i) - 1.5} y={0} width={3} height={A} fill="transparent"
-              onMouseEnter={() => setAtivo(i)} onMouseLeave={() => setAtivo(null)}
-              onTouchStart={() => setAtivo(i)} />
-          ))}
         </svg>
+
+        {/*
+          * A camada de toque: o gráfico inteiro é alvo.
+          *
+          * `role="slider"` não é enfeite de acessibilidade — é o que esta
+          * coisa É: um cursor que percorre dias. De brinde, as setas do
+          * teclado andam de um dia em um dia, que é o movimento fino que
+          * dedo nenhum consegue fazer num gráfico de 340 pixels.
+          */}
+        <div
+          ref={caixa}
+          className="linha-saldo-toque"
+          role="slider"
+          tabIndex={0}
+          aria-label="Saldo dia a dia — arraste ou use as setas para percorrer"
+          aria-valuemin={1}
+          aria-valuemax={data.length}
+          aria-valuenow={(ativo ?? data.length - 1) + 1}
+          aria-valuetext={`${formatDayMonth((p ?? fim).date)}: ${formatMoney((p ?? fim).balance)}`}
+          onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
+            // Prende o ponteiro para o arrasto continuar valendo mesmo se o
+            // dedo sair do gráfico — senão escorregar para fora congela a
+            // caixinha no último dia que deu certo.
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setAtivo(diaEm(e.clientX, data.length));
+          }}
+          onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
+            // No mouse isto é o sobrevoo de sempre; no toque só chega
+            // enquanto o dedo está na tela, que é exatamente o arrasto.
+            setAtivo(diaEm(e.clientX, data.length));
+          }}
+          onPointerLeave={(e: PointerEvent<HTMLDivElement>) => {
+            // O dedo que sai deixa a leitura na tela para ser lida; o cursor
+            // que sai não, senão a caixinha fica presa depois do sobrevoo.
+            if (e.pointerType === 'mouse') setAtivo(null);
+          }}
+          onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+            const onde = ativo ?? data.length - 1;
+            const passo = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+            if (passo !== 0) {
+              e.preventDefault();
+              setAtivo(Math.max(0, Math.min(data.length - 1, onde + passo)));
+              return;
+            }
+            if (e.key === 'Home') { e.preventDefault(); setAtivo(0); }
+            else if (e.key === 'End') { e.preventDefault(); setAtivo(data.length - 1); }
+            else if (e.key === 'Escape') { setAtivo(null); }
+          }}
+        />
 
         {p && (
           <div className="linha-saldo-dica" style={{ left: `${x(ativo!)}%` }}>

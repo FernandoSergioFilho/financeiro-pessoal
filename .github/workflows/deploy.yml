@@ -82,6 +82,7 @@ jobs:
           npm run test:reserva
           npm run test:tour
           npm run test:competencia
+          npm run test:grafico
           npm run build
           npm run test:dois
 
