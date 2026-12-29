@@ -24,6 +24,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   PASSOS, TOTAL_DE_PASSOS, posicaoNoCapitulo, type PassoDoTour,
 } from '../domain/tour.ts';
+import { imporVista, soltarVista } from './vista-do-painel.ts';
 
 /** Onde o tour parou, para poder ser retomado. */
 const CHAVE_DO_PASSO = 'financeiro-pessoal:tour-passo';
@@ -206,6 +207,21 @@ export function Tour({
       paginaMostrada.current = passo.pagina;
       irParaPagina(passo.pagina);
     }
+    /*
+     * O painel aberto por inteiro enquanto o tour corre nele.
+     *
+     * A vista do painel ("Tudo", "Números", "Gráficos", "Lançamentos") fica
+     * guardada neste aparelho. Quem a tinha em "Gráficos" via quatro passos
+     * seguidos — disponível, ainda vai sair, orçamento e reserva — apontarem
+     * para cartões que não estavam na tela: o tour não quebra quando não acha
+     * o alvo, então mostrava quatro balões soltos no meio do nada, falando de
+     * números que a pessoa não via. Ninguém reportaria isso como defeito; só
+     * acharia o tour ruim.
+     *
+     * Forçado sem gravar: a vista é escolha dela, e volta a ser a dela
+     * quando o tour sair — ver a limpeza mais abaixo.
+     */
+    if (passo.pagina === 'painel') imporVista('tudo');
 
     let vivo = true;
     // Depois do próximo quadro: a página nova já foi desenhada e o
@@ -241,6 +257,9 @@ export function Tour({
       window.removeEventListener('scroll', remedir, true);
     };
   }, [remedir]);
+
+  // Ao fechar, o painel volta a ser o que a pessoa escolheu.
+  useEffect(() => soltarVista, []);
 
   const ultimo = indice >= TOTAL_DE_PASSOS - 1;
   const avancar = useCallback(() => {

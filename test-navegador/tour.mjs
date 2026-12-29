@@ -360,6 +360,80 @@ for (const tela of TELAS) {
   await contexto.close();
 }
 
+/*
+ * ---- O tour tem de pôr a tela no estado de que o passo precisa.
+ *
+ * A vista do painel ("Tudo", "Números", "Gráficos", "Lançamentos") fica
+ * guardada neste aparelho. Com ela em "Gráficos", QUATRO passos seguidos
+ * apontavam para cartões que não estavam na tela — e o tour, que de
+ * propósito não quebra quando não acha o alvo, mostrava quatro balões soltos
+ * no meio do nada falando de números que a pessoa não via. Nenhum teste
+ * pegava: cada peça funcionava, só não estavam juntas.
+ *
+ * E a vista é dela: tem de estar de volta quando o tour sair.
+ */
+for (const vista of ['graficos', 'lancamentos', 'numeros']) {
+  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 860 } });
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript((escolhida) => {
+    window.__BANCADA__ = true;
+    localStorage.setItem('financeiro-pessoal:novidades-vistas', 'em-dia');
+    localStorage.setItem('financeiro-pessoal:vista-do-painel', escolhida);
+  }, vista);
+  await pagina.goto(`http://localhost:${PORTA}/`);
+  await pagina.waitForTimeout(900);
+
+  const convite = pagina.locator('.dialog.convite button:has-text("Ver com exemplos")');
+  if (await convite.count() !== 1) {
+    falhas.push(`[vista ${vista}] o convite não apareceu`);
+    await contexto.close();
+    continue;
+  }
+  await convite.click();
+  await pagina.waitForTimeout(1000);
+
+  const semAlvo = [];
+  const total = Number(
+    ((await pagina.locator('.tour-contagem').first().textContent()) ?? '').replace(/^.* de /, ''),
+  ) || 0;
+  for (let passo = 1; passo <= total; passo += 1) {
+    await pagina.waitForTimeout(420);
+    const estado = await pagina.evaluate(() => ({
+      id: document.querySelector('.tour-balao')?.dataset.tourBalao ?? '?',
+      tem: Boolean(document.querySelector('.tour-holofote')),
+    }));
+    if (!estado.tem) semAlvo.push(estado.id);
+    await pagina.click('[data-tour-proximo]');
+  }
+  /*
+   * Os mesmos quatro de sempre, e nenhum a mais. Comparar a LISTA, e não só
+   * o tamanho dela: trocar um passo conceitual por um que perdeu o alvo
+   * manteria a conta e esconderia o defeito.
+   */
+  checar(
+    semAlvo.join(',') === 'boas-vindas,cartao-conceito,recorrentes-editar,fim',
+    `[vista ${vista}] passos sem alvo: ${semAlvo.join(', ') || 'nenhum'}`,
+  );
+
+  // E a vista dela de volta, sem ter sido gravada por cima.
+  await pagina.waitForTimeout(400);
+  const depois = await pagina.evaluate(
+    () => localStorage.getItem('financeiro-pessoal:vista-do-painel'),
+  );
+  checar(depois === vista, `[vista ${vista}] o tour gravou "${depois}" por cima da escolha dela`);
+  const naTela = await pagina.evaluate(() => {
+    const ativo = [...document.querySelectorAll('[aria-pressed="true"]')]
+      .map((b) => b.textContent?.trim());
+    return ativo;
+  });
+  const rotulo = { graficos: 'Gráficos', lancamentos: 'Lançamentos', numeros: 'Números' }[vista];
+  checar(
+    naTela.includes(rotulo),
+    `[vista ${vista}] depois do tour o painel ficou em ${naTela.join('/')} e não em ${rotulo}`,
+  );
+  await contexto.close();
+}
+
 await navegador.close();
 servidor.close();
 

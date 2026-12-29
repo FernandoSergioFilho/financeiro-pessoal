@@ -1,6 +1,6 @@
 /** Painel do período: onde o dinheiro está, para onde foi e o que ainda vem. */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { addDays, addMonthsToKey, formatDate, monthEnd, monthKey, today } from '../../domain/date.ts';
 import {
@@ -40,54 +40,10 @@ import { CategoryBars, ComparativoCategorias, MonthlyBars, SaldoDoMes } from '..
 import { EntryList } from '../components/EntryList.tsx';
 import { ReservaDeEmergencia } from '../components/Reserva.tsx';
 import { Card, Dot, EmptyState } from '../components/primitives.tsx';
+import {
+  VISTAS, assinarVista, guardarVista, vistaNaTela, type VistaDoPainel,
+} from '../vista-do-painel.ts';
 import type { IrPara } from '../navegacao.ts';
-
-/**
- * O que o painel mostra: tudo, ou só uma parte dele.
- *
- * O painel cresceu até ficar longo demais para a pergunta mais frequente —
- * "filtrei por 'em aberto', o que é que está em aberto?" —, porque entre o
- * filtro e a lista havia os cartões, dois gráficos e mais dois gráficos. Rolar
- * até lá toda vez é o tipo de atrito que faz a pessoa parar de usar.
- *
- * Um segundo controle, logo abaixo do primeiro e com a mesma cara, resolve sem
- * tirar nada de ninguém: quem quer a leitura completa continua com ela em
- * "Tudo", e quem quer a lista escolhe "Lançamentos" uma vez e pronto.
- *
- * A escolha fica guardada neste aparelho, como o tema. Ela é preferência de
- * quem está olhando, não da carteira: entrar no `FinanceData` a faria viajar
- * para o Supabase e para dentro dos backups, e mudaria a tela do outro.
- */
-type VistaDoPainel = 'tudo' | 'numeros' | 'graficos' | 'lancamentos';
-
-const VISTAS: { valor: VistaDoPainel; rotulo: string; explicacao: string }[] = [
-  { valor: 'tudo', rotulo: 'Tudo', explicacao: 'A leitura completa do período, como sempre foi.' },
-  { valor: 'numeros', rotulo: 'Números', explicacao: 'Só os cartões de saldo, entradas, saídas e contas.' },
-  { valor: 'graficos', rotulo: 'Gráficos', explicacao: 'Só o percurso do saldo, as categorias e os meses.' },
-  { valor: 'lancamentos', rotulo: 'Lançamentos', explicacao: 'A lista do período, logo abaixo do filtro.' },
-];
-
-const CHAVE_DA_VISTA = 'financeiro-pessoal:vista-do-painel';
-
-function lerVista(): VistaDoPainel {
-  try {
-    const guardada = window.localStorage.getItem(CHAVE_DA_VISTA);
-    return VISTAS.some((v) => v.valor === guardada) ? (guardada as VistaDoPainel) : 'tudo';
-  } catch {
-    // Janela anônima ou armazenamento bloqueado: a leitura completa, que é o
-    // que a pessoa veria se nunca tivesse escolhido nada.
-    return 'tudo';
-  }
-}
-
-function guardarVista(vista: VistaDoPainel): void {
-  try {
-    window.localStorage.setItem(CHAVE_DA_VISTA, vista);
-  } catch {
-    // Sem poder lembrar, o painel abre completo da próxima vez. Não é motivo
-    // para impedir a troca agora.
-  }
-}
 
 /** Quantas barras cabem no gráfico de entradas e saídas por mês. */
 const MAX_BARRAS = 12;
@@ -182,7 +138,10 @@ export function Dashboard({
     (lista: readonly DisplayEntry[]) => filtrarPorOrigem(filtrarPorSituacao(lista, recorte), origem),
     [recorte, origem],
   );
-  const [vista, setVista] = useState<VistaDoPainel>(lerVista);
+  const [vista, setVista] = useState<VistaDoPainel>(vistaNaTela);
+  // Quem muda a vista de fora — hoje só o tour assistido, que força "Tudo"
+  // para ter o que apontar — ver `ui/vista-do-painel.ts`.
+  useEffect(() => assinarVista(setVista), []);
   const mostra = (qual: Exclude<VistaDoPainel, 'tudo'>) => vista === 'tudo' || vista === qual;
   const entradas = useMemo(() => recortar(doPeriodo), [doPeriodo, recortar]);
   const sufixo = `${sufixoDoRecorte(recorte)}${sufixoDaOrigem(origem)}`;
