@@ -83,6 +83,7 @@ jobs:
           npm run test:tour
           npm run test:competencia
           npm run test:grafico
+          npm run test:atualizacao
           npm run build
           npm run test:dois
 
