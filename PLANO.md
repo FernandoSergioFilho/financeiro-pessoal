@@ -16,6 +16,7 @@ produção. O app no ar segue como está até você dar o OK final, e aí a banc
 | --- | --- |
 | 1.1 Feriados nacionais | 28/12/2026 |
 | 1.2 Reserva de emergência | 28/12/2026 |
+| Tutorial assistido (fora das ondas) | 29/12/2026 |
 
 ---
 
@@ -30,12 +31,19 @@ Em finanças corporativas, as três peças respondem perguntas diferentes:
 | --- | --- | --- |
 | Resultado (DRE) | Ganhei ou perdi no mês? | **Completo** |
 | Fluxo de caixa | O dinheiro entra antes de sair? | **Completo** |
+| Competência | Quanto custa o meu mês? | **Ausente** |
 | Balanço patrimonial | Eu estou ficando mais rico? | **Ausente** |
 | Projeção | O que vem pela frente? | **Parcial** (só o período aberto) |
 
 Quem só olha resultado e caixa pode passar cinco anos fechando todo mês no azul
 e terminar mais pobre — pagando juros de financiamento, com o carro
 desvalorizando e sem patrimônio. É a lacuna mais séria, e é o eixo da Onda 2.
+
+**A linha da competência é uma correção deste plano, e veio de uma pergunta
+sua.** Eu não a tinha visto. O app sabe responder *quando o dinheiro sai* com
+uma precisão que quase nenhum concorrente tem, e justamente por isso não sabe
+responder *a que mês aquele gasto pertence* — são a mesma informação vista de
+dois ângulos, e ele só tem um. É a Onda 2½.
 
 A segunda lacuna é **o Brasil**: feriados, 13º, férias, IPCA, CDI, IR,
 sazonalidade de janeiro. O app trata o calendário como se fosse de um país sem
@@ -153,6 +161,51 @@ Sem isso, "sobrou R$ 800 este mês" não vira decisão nenhuma.
 
 ---
 
+## ONDA 2½ — A segunda visão: competência
+
+### 2.4 Caixa e competência, lado a lado — **M** (a parte do cartão é **P**)
+
+**O problema, em um exemplo seu.** O seguro do carro é R$ 1.420 uma vez por
+ano. Hoje o app diz que em dezembro você gastou R$ 1.420 a mais, e que nos
+outros onze meses você foi um santo. As duas afirmações estão corretas no
+caixa e as duas são inúteis para decidir: o seguro custa **R$ 118 por mês**,
+todo mês, e é assim que ele tem de entrar na conta de quanto custa a sua vida.
+
+O mesmo vale ao contrário para o cartão. Uma compra de 2 de setembro numa
+fatura que vence em 10 de outubro sai do seu bolso em outubro — e **pertence a
+setembro**. Quem quer saber se gastou demais no mês precisa da segunda
+resposta; quem quer saber se o dinheiro dá precisa da primeira.
+
+| | Pergunta | Posiciona por |
+| --- | --- | --- |
+| **Caixa** (hoje) | "Dá para pagar?" | quando o dinheiro sai (`caixa`) |
+| **Competência** (falta) | "Quanto custa o meu mês?" | a que mês o gasto pertence (`date`) |
+
+**Metade disto já está construída e ninguém percebeu.** Todo lançamento já
+guarda as duas datas: `date` (a compra) e `caixa` (quando sai). O app inteiro
+posiciona pelo segundo, por meio de `quandoSai()`. A visão de competência
+para o cartão é, literalmente, trocar a função de posicionamento — o dado está
+lá desde o começo.
+
+**O que é de fato novo é o rateio.** Um gasto anual precisa dizer que cobre
+doze meses. Um campo opcional em `Entry` (`competencia?: { meses: number }`,
+ausente = um mês) resolve, e é retrocompatível: carteira antiga continua
+lendo.
+
+**O que NÃO pode acontecer.** "Dinheiro disponível", a reserva e o alerta
+vermelho são números de caixa e têm de continuar sendo, em qualquer visão. Um
+app que mistura os dois regimes mente nos dois. O seletor precisa dizer o que
+cada um é em palavras, não em jargão: *"Quando o dinheiro sai"* e *"A que mês
+pertence"* — nunca "caixa" e "competência" sozinhos na tela.
+
+**Por que vem antes do balanço (Onda 2).** É mais barato, responde uma
+pergunta que você faz todo mês, e o balanço fica melhor depois dela: o custo
+mensal de referência da reserva de emergência hoje usa a média das saídas de
+caixa, que é a conta errada — com competência ela passa a usar o custo real
+de viver.
+
+---
+
 ## ONDA 3 — A aba de investimentos que você usaria
 
 ### 3.1 Rentabilidade e comparação com o CDI — **M**
@@ -204,6 +257,42 @@ Janeiro é o mês que quebra o brasileiro, e dá para avisar em **outubro**:
 > Janeiro já tem R$ 4.200 comprometidos — IPVA, IPTU e seguro. Sua média de
 > saídas é R$ 3.100. **Faltam R$ 1.100**, e você tem três meses para separar.
 
+### 4.6 Três mudanças de visualização que valem mais que uma aba nova — **P** cada
+*(pedido seu)*
+
+1. **A cascata do mês.** Saldo inicial → entradas → cada categoria de saída →
+   saldo final, em barras que se escadeiam. É como toda diretoria lê um
+   período, e numa tela responde "para onde foi o dinheiro" sem nenhum
+   clique. Hoje isso exige ler quatro cartões e cruzar de cabeça.
+
+2. **Mini-linha de seis meses ao lado de cada categoria.** "Alimentação
+   R$ 1.200" não diz nada. "Alimentação R$ 1.200, subindo há três meses" é
+   uma decisão. O dado já existe; falta desenhar 40 pixels de linha.
+
+3. **Comparar com a mediana dos seis meses fechados, não com o mês passado.**
+   Mês passado pode ter sido atípico. A mediana ignora o Natal e a viagem, e
+   é o que um analista usa para dizer "isto fugiu do normal".
+
+### 4.5 A linha do tempo honesta — **M**
+*(pedido seu; eu tinha diluído isto dentro do 4.2 e ele merece item próprio)*
+
+O gráfico do saldo hoje tem duas séries: "já aconteceu" e "previsto". Falta a
+terceira, e é a que muda decisão: **o que estava previsto, já venceu e não foi
+confirmado**. Hoje um boleto atrasado soma no previsto como se fosse pagar
+sozinho — a linha fica mais otimista do que a vida.
+
+O que o gráfico precisa mostrar, nesta ordem de importância:
+
+1. **Realizado** — só o confirmado. É a única linha que é fato.
+2. **A vencer** — o previsto que ainda não chegou na data.
+3. **Atrasado** — previsto, venceu, ninguém confirmou. Em faixa separada e
+   cor de alerta: é dinheiro que você *acha* que ainda tem.
+4. **Doze meses à frente**, e não só o período aberto (é o 4.2).
+
+E a pergunta que fecha o conjunto, que nenhum app faz: **"e se eu não pagar?"**
+— a linha com e sem os atrasados, lado a lado. É a diferença entre um gráfico
+que informa e um que decide.
+
 ### 4.3 Calculadora de decisão — **M**
 Duas contas que todo brasileiro faz errado:
 
@@ -241,6 +330,35 @@ Três perguntas no começo (CLT ou autônomo, tem dívida, já investe) que ajus
 o alvo da reserva, o que aparece no Painel e o que o tutorial mostra primeiro.
 O iniciante não deveria ver a aba de investimentos antes de ter reserva.
 
+### 5.4 As abas estão organizadas pelo cadastro, não pela pergunta — **M**
+*(pedido seu; é uma crítica justa e eu não a tinha feito)*
+
+As seis abas de hoje são: Painel, Lançamentos, Contas recorrentes, Compras
+parceladas, Investimentos, Ajustes.
+
+**"Recorrentes" e "Parceladas" não são perguntas que alguém faz.** São duas
+maneiras de ter cadastrado a mesma coisa — dinheiro que já está marcado para
+sair. Ninguém acorda querendo "ver as parceladas"; a pessoa quer saber *o que
+está comprometido*. Estarem separadas é o cadastro vazando para a navegação.
+
+Proposta, se e quando você quiser mexer:
+
+| Aba | Pergunta que responde | Junta o que é hoje |
+| --- | --- | --- |
+| Painel | Como estou agora? | Painel |
+| Lançamentos | O que entrou e saiu? | Lançamentos |
+| Compromissos | O que já está marcado para sair? | Recorrentes + Parceladas |
+| Patrimônio | Quanto eu tenho, de verdade? | Investimentos + contas + dívidas + reserva |
+| Análise | Estou melhorando? | o que hoje está espalhado no Painel |
+| Ajustes | — | Ajustes |
+
+Continuam seis, e cada uma passa a ser uma pergunta.
+
+**O risco é real e eu o declaro:** mexer em navegação é o tipo de mudança que
+piora a vida de quem já tem o caminho na memória muscular — e aqui são duas
+pessoas, não uma. Não faria isto junto com outra coisa, e não faria sem você
+andar pelo app novo numa bancada antes.
+
 ---
 
 ## O que eu NÃO recomendo fazer
@@ -265,11 +383,13 @@ Um plano sem recusas não é um plano.
 | --- | --- | --- |
 | 1º | 1.1, 1.2, 1.4 | Baratos, corrigem erro factual e falta grave |
 | 2º | 1.3, 1.5 | O que falta para o dia a dia fechar |
-| 3º | 2.1, 2.2 | O balanço — a maior lacuna conceitual |
-| 4º | 3.1, 3.2 | A aba que você não usa passa a ter resposta |
-| 5º | 4.1, 4.2 | A camada que distingue este app dos outros |
-| 6º | 2.3, 4.3, 4.4 | Decisão e motivação |
-| 7º | 5.1, 5.2, 5.3 | Casal, fechamento e primeiro uso |
+| 3º | **2.4** | A visão de competência — barata, e corrige a conta da reserva |
+| 4º | 2.1, 2.2 | O balanço — a maior lacuna conceitual |
+| 5º | **4.2 + 4.5** | A linha do tempo honesta, doze meses à frente |
+| 6º | 3.1, 3.2 | A aba que você não usa passa a ter resposta |
+| 7º | 4.1, 4.4 | Inflação e taxa de poupança |
+| 8º | 2.3, 4.3 | Decisão e motivação |
+| 9º | 5.1, 5.2, 5.3, **5.4** | Casal, fechamento, primeiro uso e as abas |
 
 **Se for para escolher três e mais nada:** feriados (1.1), reserva de
 emergência (1.2) e dívidas (2.1). O primeiro corrige um erro de fato; o segundo
